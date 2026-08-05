@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import '../../domain/entities/calendar.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/entities/task_status.dart';
+import '../../l10n/app_localizations.dart';
 import '../sync/sync_providers.dart';
 import 'task_providers.dart';
 
@@ -67,13 +68,15 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     }
     final id = int.tryParse(widget.taskId);
     if (id == null) {
+      final l10n = AppLocalizations.of(context)!;
       setState(() {
         _loading = false;
-        _loadError = '无效的任务 ID';
+        _loadError = l10n.taskDetail_invalidId;
       });
       return;
     }
     setState(() => _autoEditTitle = autoEdit);
+    final l10n = AppLocalizations.of(context)!;
     try {
       final repo = ref.read(taskRepositoryProvider);
       final all = await repo.getAll();
@@ -90,7 +93,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = e.toString();
+        _loadError = l10n.taskDetail_notFound;
       });
     }
   }
@@ -139,19 +142,20 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
   Future<void> _delete() async {
     final t = _loaded;
     if (t == null) return;
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除任务'),
-        content: Text('确定要删除「${t.summary}」吗？'),
+        title: Text(l10n.taskDetail_deleteTitle),
+        content: Text(l10n.taskDetail_deleteConfirm(t.summary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(l10n.common_cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(l10n.common_delete),
           ),
         ],
       ),
@@ -176,6 +180,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
       if (_isNew || _loaded == null) return;
       next.whenData((_) => _refreshFromExternal());
     });
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: scheme.surfaceBright,
       appBar: AppBar(
@@ -194,13 +199,13 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
             }
           },
         ),
-        title: Text(_isNew ? '新建任务' : '任务详情'),
+        title: Text(_isNew ? l10n.taskDetail_newTask : l10n.taskDetail_title),
         actions: [
           if (!_isNew)
             IconButton(
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
-              tooltip: '删除',
+              tooltip: l10n.common_delete,
             ),
         ],
       ),
@@ -235,7 +240,7 @@ class _TaskDetailPageState extends ConsumerState<TaskDetailPage> {
     }
     final t = _loaded;
     if (t == null) {
-      return const Center(child: Text('任务不存在'));
+      return Center(child: Text(AppLocalizations.of(context)!.taskDetail_notFound));
     }
     return _DetailList(
       task: t,
@@ -291,6 +296,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
       _loading = true;
       _autoEditTitle = autoEdit;
     });
+    final l10n = AppLocalizations.of(context)!;
     try {
       final repo = ref.read(taskRepositoryProvider);
       final all = await repo.getAll();
@@ -307,7 +313,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = e.toString();
+        _loadError = l10n.taskDetail_notFound;
       });
     }
   }
@@ -350,19 +356,20 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
   Future<void> _delete() async {
     final t = _loaded;
     if (t == null) return;
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除任务'),
-        content: Text('确定要删除「${t.summary}」吗？'),
+        title: Text(l10n.taskDetail_deleteTitle),
+        content: Text(l10n.taskDetail_deleteConfirm(t.summary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(l10n.common_cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(l10n.common_delete),
           ),
         ],
       ),
@@ -387,6 +394,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
       if (_loaded == null) return;
       next.whenData((_) => _refreshFromExternal());
     });
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: scheme.surfaceBright,
       appBar: AppBar(
@@ -394,14 +402,14 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: widget.onClose,
-          tooltip: '关闭',
+          tooltip: l10n.taskDetail_close,
         ),
-        title: const Text('任务详情'),
+        title: Text(l10n.taskDetail_title),
         actions: [
           // 同步状态红点标志：dirty 时红色，已同步时灰色，点击查看详细同步信息
           if (_loaded != null)
             Tooltip(
-              message: _loaded!.dirty ? '待同步' : '已同步',
+              message: _loaded!.dirty ? l10n.tasks_pendingSync : l10n.tasks_synced,
               child: InkWell(
                 onTap: () => _showSyncInfo(context),
                 borderRadius: BorderRadius.circular(12),
@@ -425,7 +433,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
           IconButton(
             icon: const Icon(Icons.delete_outline),
             onPressed: _delete,
-            tooltip: '删除',
+            tooltip: l10n.common_delete,
           ),
         ],
       ),
@@ -464,7 +472,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
     }
     final t = _loaded;
     if (t == null) {
-      return const Center(child: Text('任务不存在'));
+      return Center(child: Text(AppLocalizations.of(context)!.taskDetail_notFound));
     }
     return _DetailList(
       task: t,
@@ -596,6 +604,7 @@ class _DetailListState extends State<_DetailList> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final task = widget.task;
 
     return ListView(
@@ -618,7 +627,7 @@ class _DetailListState extends State<_DetailList> {
                 fontWeight: FontWeight.w600,
               ),
               decoration: InputDecoration(
-                hintText: '标题',
+                hintText: l10n.taskDetail_titleLabel,
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.check, size: 18),
@@ -669,7 +678,7 @@ class _DetailListState extends State<_DetailList> {
               ? Icons.star
               : Icons.star_border,
           iconColor: _priorityColor(task.priority),
-          label: '优先级',
+          label: l10n.taskDetail_priorityLabel,
           value: task.priority,
           valueColor: scheme.outline,
           onChanged: _setPriority,
@@ -677,7 +686,7 @@ class _DetailListState extends State<_DetailList> {
               .map(
                 (p) => _DropdownOption(
                   value: p,
-                  label: _priorityLabel(p),
+                  label: _priorityLabel(p, l10n),
                   icon: p == TaskPriority.high ? Icons.star : Icons.star_border,
                   color: _priorityColor(p),
                 ),
@@ -688,7 +697,7 @@ class _DetailListState extends State<_DetailList> {
         _DropdownField<TaskStatus>(
           icon: _statusIcon(task.status),
           iconColor: _statusColor(task.status, scheme),
-          label: '状态',
+          label: l10n.taskDetail_statusLabel,
           value: task.status,
           valueColor: scheme.outline,
           onChanged: _setStatus,
@@ -696,7 +705,7 @@ class _DetailListState extends State<_DetailList> {
               .map(
                 (s) => _DropdownOption(
                   value: s,
-                  label: _statusLabel(s),
+                  label: _statusLabel(s, l10n),
                   icon: _statusIcon(s),
                   color: _statusColor(s, scheme),
                 ),
@@ -707,21 +716,21 @@ class _DetailListState extends State<_DetailList> {
         // 时间信息：开始 / 截止 / 完成
         _DateTimeField(
           icon: Icons.play_arrow_outlined,
-          label: '开始时间',
+          label: l10n.taskDetail_startLabel,
           value: task.start,
           valueColor: scheme.outline,
           onSaved: (v) => widget.onUpdate((t) => t.copyWith(start: v)),
         ),
         _DateTimeField(
           icon: Icons.event_outlined,
-          label: '截止时间',
+          label: l10n.taskDetail_dueLabel,
           value: task.due,
           valueColor: task.isOverdue ? scheme.error : scheme.outline,
           onSaved: (v) => widget.onUpdate((t) => t.copyWith(due: v)),
         ),
         _DateTimeField(
           icon: Icons.check_circle_outline,
-          label: '完成时间',
+          label: l10n.taskDetail_completedLabel,
           value: task.completed,
           valueColor: scheme.outline,
           onSaved: (v) => widget.onUpdate((t) => t.copyWith(completed: v)),
@@ -748,7 +757,7 @@ class _DetailListState extends State<_DetailList> {
             return _DropdownField<String>(
               icon: Icons.calendar_today_outlined,
               iconColor: _parseCalendarColor(current.color),
-              label: '所属清单',
+              label: l10n.taskDetail_calendarLabel,
               value: task.calendarUrl,
               onChanged: (url) =>
                   widget.onUpdate((t) => t.copyWith(calendarUrl: url)),
@@ -771,7 +780,7 @@ class _DetailListState extends State<_DetailList> {
           ),
           error: (_, _) => _EditTile(
             icon: Icons.calendar_today_outlined,
-            label: '所属清单',
+            label: l10n.taskDetail_calendarLabel,
             value: task.calendarUrl,
           ),
         ),
@@ -781,18 +790,18 @@ class _DetailListState extends State<_DetailList> {
 
   // ---------- 辅助方法 ----------
 
-  static String _statusLabel(TaskStatus s) => switch (s) {
-    TaskStatus.needsAction => '需要操作',
-    TaskStatus.inProcess => '进行中',
-    TaskStatus.completed => '已完成',
-    TaskStatus.cancelled => '已取消',
+  static String _statusLabel(TaskStatus s, AppLocalizations l10n) => switch (s) {
+    TaskStatus.needsAction => l10n.status_needsAction,
+    TaskStatus.inProcess => l10n.status_inProcess,
+    TaskStatus.completed => l10n.status_completed,
+    TaskStatus.cancelled => l10n.status_cancelled,
   };
 
-  static String _priorityLabel(TaskPriority p) => switch (p) {
-    TaskPriority.none => '无',
-    TaskPriority.high => '高',
-    TaskPriority.medium => '中',
-    TaskPriority.low => '低',
+  static String _priorityLabel(TaskPriority p, AppLocalizations l10n) => switch (p) {
+    TaskPriority.none => l10n.priority_none,
+    TaskPriority.high => l10n.priority_high,
+    TaskPriority.medium => l10n.priority_medium,
+    TaskPriority.low => l10n.priority_low,
   };
 
   static IconData _statusIcon(TaskStatus s) => switch (s) {
@@ -849,10 +858,11 @@ class _DateTimeFieldState extends ConsumerState<_DateTimeField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final showTime = ref.watch(showTimeInDateFieldProvider);
     final fmt = showTime ? _fmtDateTime : _fmtDate;
     final value = widget.value == null
-        ? '未设置'
+        ? l10n.taskDetail_notSet
         : fmt.format(widget.value!.toLocal());
     return Padding(
       key: _tileKey,
@@ -1013,6 +1023,7 @@ class _DateTimePopoverState extends State<_DateTimePopover> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Stack(
       children: [
         // 遮罩：点击空白处关闭
@@ -1049,7 +1060,7 @@ class _DateTimePopoverState extends State<_DateTimePopover> {
                           child: Row(
                             children: [
                               Text(
-                                '时间',
+                                l10n.taskDetail_time,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: scheme.outline,
                                 ),
@@ -1083,16 +1094,16 @@ class _DateTimePopoverState extends State<_DateTimePopover> {
                           children: [
                             TextButton(
                               onPressed: widget.onClear,
-                              child: const Text(
-                                '清除',
-                                style: TextStyle(fontSize: 13),
+                              child: Text(
+                                l10n.taskDetail_clear,
+                                style: const TextStyle(fontSize: 13),
                               ),
                             ),
                             TextButton(
                               onPressed: widget.onCancel,
-                              child: const Text(
-                                '取消',
-                                style: TextStyle(fontSize: 13),
+                              child: Text(
+                                l10n.common_cancel,
+                                style: const TextStyle(fontSize: 13),
                               ),
                             ),
                             if (widget.showTime) ...[
@@ -1114,7 +1125,7 @@ class _DateTimePopoverState extends State<_DateTimePopover> {
                                   ),
                                   textStyle: const TextStyle(fontSize: 13),
                                 ),
-                                child: const Text('确定'),
+                                child: Text(l10n.common_confirm),
                               ),
                             ],
                           ],
@@ -1135,9 +1146,10 @@ class _DateTimePopoverState extends State<_DateTimePopover> {
   Widget _buildMonthGrid() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).languageCode;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final monthFmt = DateFormat('yyyy年M月');
+    final monthFmt = DateFormat.yMMMM(locale);
 
     final firstOfMonth = DateTime(
       _displayedMonth.year,
@@ -1148,7 +1160,11 @@ class _DateTimePopoverState extends State<_DateTimePopover> {
     final gridStart = firstOfMonth.subtract(
       Duration(days: firstOfMonth.weekday - 1),
     );
-    const weekdayLabels = ['一', '二', '三', '四', '五', '六', '日'];
+    // 2024-01-01 是周一，用该周生成周一至周日的窄格式星期表头
+    final weekdayLabels = [
+      for (int i = 0; i < 7; i++)
+        DateFormat.E(locale).format(DateTime(2024, 1, 1 + i)),
+    ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1377,6 +1393,7 @@ class _PercentEditorState extends State<_PercentEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final display = _editing ? _draggingValue : widget.task.percent;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1388,7 +1405,7 @@ class _PercentEditorState extends State<_PercentEditor> {
           SizedBox(
             width: 64,
             child: Text(
-              '完成进度',
+              l10n.taskDetail_progress,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: scheme.outline,
               ),
@@ -1451,7 +1468,7 @@ class _PercentEditorState extends State<_PercentEditor> {
                             ),
                           ),
                           Text(
-                            display > 0 ? '$display%' : '未开始',
+                            display > 0 ? '$display%' : l10n.taskDetail_notStarted,
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: display == 0
                                   ? scheme.outline
@@ -1533,6 +1550,7 @@ class _DescriptionFieldState extends State<_DescriptionField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     if (_editing) {
       // 编辑态：全宽多行输入框，内嵌对号确定按钮（与标题字段一致）
       return Padding(
@@ -1544,13 +1562,13 @@ class _DescriptionFieldState extends State<_DescriptionField> {
           minLines: 2,
           textAlignVertical: TextAlignVertical.top,
           decoration: InputDecoration(
-            hintText: '描述',
+            hintText: l10n.taskDetail_descriptionLabel,
             border: const OutlineInputBorder(),
             isDense: true,
             suffixIcon: IconButton(
               icon: const Icon(Icons.check, size: 18),
               onPressed: _commit,
-              tooltip: '保存',
+              tooltip: l10n.taskDetail_save,
             ),
           ),
         ),
@@ -1563,7 +1581,7 @@ class _DescriptionFieldState extends State<_DescriptionField> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(
-          empty ? '点击添加描述' : widget.description,
+          empty ? l10n.taskDetail_addDescription : widget.description,
           maxLines: 8,
           overflow: TextOverflow.ellipsis,
           style: empty
@@ -1622,6 +1640,7 @@ class _TagEditorState extends State<_TagEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     // 全宽布局（无图标、无标签前缀），标签胶囊与输入框在同一 Wrap 流式布局中
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1657,7 +1676,7 @@ class _TagEditorState extends State<_TagEditor> {
                   focusNode: focusNode,
                   style: theme.textTheme.bodyMedium,
                   decoration: InputDecoration(
-                    hintText: '输入或选择标签',
+                    hintText: l10n.taskDetail_tagHint,
                     hintStyle: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.outline,
                     ),
@@ -2019,6 +2038,7 @@ class _SyncInfoSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final t = task;
     final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
     return Padding(
@@ -2032,7 +2052,7 @@ class _SyncInfoSheet extends StatelessWidget {
               Icon(Icons.sync_outlined, size: 20, color: scheme.outline),
               const SizedBox(width: 8),
               Text(
-                '同步信息',
+                l10n.taskDetail_syncInfo,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -2047,7 +2067,7 @@ class _SyncInfoSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  t.dirty ? '待同步' : '已同步',
+                  t.dirty ? l10n.tasks_pendingSync : l10n.tasks_synced,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: t.dirty ? scheme.error : scheme.outline,
                   ),
@@ -2068,10 +2088,10 @@ class _SyncInfoSheet extends StatelessWidget {
                 if (t.href != null) _kv('HREF', t.href!, scheme),
                 if (t.etag != null) _kv('ETag', t.etag!, scheme),
                 if (t.created != null)
-                  _kv('创建时间', fmt.format(t.created!.toLocal()), scheme),
+                  _kv(l10n.taskDetail_createdLabel, fmt.format(t.created!.toLocal()), scheme),
                 if (t.lastModified != null)
-                  _kv('最后修改', fmt.format(t.lastModified!.toLocal()), scheme),
-                _kv('待同步', t.dirty ? '是' : '否', scheme),
+                  _kv(l10n.taskDetail_modifiedLabel, fmt.format(t.lastModified!.toLocal()), scheme),
+                _kv(l10n.taskDetail_pendingLabel, t.dirty ? l10n.common_yes : l10n.common_no, scheme),
               ],
             ),
           ),
@@ -2168,16 +2188,17 @@ class _NewTaskFormState extends State<_NewTaskForm> {
   }
 
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
     if (_summaryCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('请输入任务标题')));
+      ).showSnackBar(SnackBar(content: Text(l10n.taskDetail_enterTitle)));
       return;
     }
     if (_calendarUrl == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('请先在设置中配置 CalDAV 账户')));
+      ).showSnackBar(SnackBar(content: Text(l10n.taskDetail_configureAccount)));
       return;
     }
     setState(() => _saving = true);
@@ -2226,6 +2247,7 @@ class _NewTaskFormState extends State<_NewTaskForm> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final fmt = DateFormat('yyyy-MM-dd HH:mm');
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -2307,18 +2329,18 @@ class _NewTaskFormState extends State<_NewTaskForm> {
         TextField(
           controller: _summaryCtrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: '标题',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.taskDetail_titleLabel,
+            border: const OutlineInputBorder(),
             isDense: true,
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _descCtrl,
-          decoration: const InputDecoration(
-            labelText: '描述',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.taskDetail_descriptionLabel,
+            border: const OutlineInputBorder(),
             isDense: true,
           ),
           maxLines: 4,
@@ -2327,14 +2349,14 @@ class _NewTaskFormState extends State<_NewTaskForm> {
         _EditTile(
           icon: _statusIcon(_status),
           iconColor: _statusColor(_status, scheme),
-          label: '状态',
-          value: _statusLabel(_status),
+          label: l10n.taskDetail_statusLabel,
+          value: _statusLabel(_status, l10n),
           trailing: const Icon(Icons.chevron_right, size: 18),
           onTap: () async {
             final s = await showDialog<TaskStatus>(
               context: context,
               builder: (ctx) => SimpleDialog(
-                title: const Text('选择状态'),
+                title: Text(l10n.taskDetail_selectStatus),
                 children: TaskStatus.values.map((s) {
                   return SimpleDialogOption(
                     onPressed: () => Navigator.pop(ctx, s),
@@ -2345,7 +2367,7 @@ class _NewTaskFormState extends State<_NewTaskForm> {
                           color: _statusColor(s, Theme.of(ctx).colorScheme),
                         ),
                         const SizedBox(width: 12),
-                        Expanded(child: Text(_statusLabel(s))),
+                        Expanded(child: Text(_statusLabel(s, l10n))),
                         if (s == _status) const Icon(Icons.check, size: 18),
                       ],
                     ),
@@ -2359,14 +2381,14 @@ class _NewTaskFormState extends State<_NewTaskForm> {
         _EditTile(
           icon: _priority == TaskPriority.high ? Icons.star : Icons.star_border,
           iconColor: _priorityColor(_priority),
-          label: '优先级',
-          value: _priorityLabel(_priority),
+          label: l10n.taskDetail_priorityLabel,
+          value: _priorityLabel(_priority, l10n),
           trailing: const Icon(Icons.chevron_right, size: 18),
           onTap: () async {
             final p = await showDialog<TaskPriority>(
               context: context,
               builder: (ctx) => SimpleDialog(
-                title: const Text('选择优先级'),
+                title: Text(l10n.taskDetail_selectPriority),
                 children:
                     [
                       TaskPriority.none,
@@ -2384,7 +2406,7 @@ class _NewTaskFormState extends State<_NewTaskForm> {
                               color: _priorityColor(p),
                             ),
                             const SizedBox(width: 12),
-                            Expanded(child: Text(_priorityLabel(p))),
+                            Expanded(child: Text(_priorityLabel(p, l10n))),
                             if (p == _priority)
                               const Icon(Icons.check, size: 18),
                           ],
@@ -2398,15 +2420,15 @@ class _NewTaskFormState extends State<_NewTaskForm> {
         ),
         _EditTile(
           icon: Icons.play_arrow_outlined,
-          label: '开始时间',
-          value: _start == null ? '未设置' : fmt.format(_start!.toLocal()),
+          label: l10n.taskDetail_startLabel,
+          value: _start == null ? l10n.taskDetail_notSet : fmt.format(_start!.toLocal()),
           trailing: const Icon(Icons.chevron_right, size: 18),
           onTap: () => _pickDateTime((v) => setState(() => _start = v)),
         ),
         _EditTile(
           icon: Icons.event_outlined,
-          label: '截止时间',
-          value: _due == null ? '未设置' : fmt.format(_due!.toLocal()),
+          label: l10n.taskDetail_dueLabel,
+          value: _due == null ? l10n.taskDetail_notSet : fmt.format(_due!.toLocal()),
           trailing: const Icon(Icons.chevron_right, size: 18),
           onTap: () => _pickDateTime((v) => setState(() => _due = v)),
         ),
@@ -2415,9 +2437,9 @@ class _NewTaskFormState extends State<_NewTaskForm> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: TextField(
             controller: _categoryCtrl,
-            decoration: const InputDecoration(
-              labelText: '标签（用逗号分隔）',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.taskDetail_tagsLabel,
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
           ),
@@ -2428,7 +2450,7 @@ class _NewTaskFormState extends State<_NewTaskForm> {
           child: FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.check),
-            label: const Text('创建任务'),
+            label: Text(l10n.taskDetail_createButton),
           ),
         ),
       ],
@@ -2437,18 +2459,18 @@ class _NewTaskFormState extends State<_NewTaskForm> {
 
   // ---------- 辅助 ----------
 
-  static String _statusLabel(TaskStatus s) => switch (s) {
-    TaskStatus.needsAction => '需要操作',
-    TaskStatus.inProcess => '进行中',
-    TaskStatus.completed => '已完成',
-    TaskStatus.cancelled => '已取消',
+  static String _statusLabel(TaskStatus s, AppLocalizations l10n) => switch (s) {
+    TaskStatus.needsAction => l10n.status_needsAction,
+    TaskStatus.inProcess => l10n.status_inProcess,
+    TaskStatus.completed => l10n.status_completed,
+    TaskStatus.cancelled => l10n.status_cancelled,
   };
 
-  static String _priorityLabel(TaskPriority p) => switch (p) {
-    TaskPriority.none => '无',
-    TaskPriority.high => '高',
-    TaskPriority.medium => '中',
-    TaskPriority.low => '低',
+  static String _priorityLabel(TaskPriority p, AppLocalizations l10n) => switch (p) {
+    TaskPriority.none => l10n.priority_none,
+    TaskPriority.high => l10n.priority_high,
+    TaskPriority.medium => l10n.priority_medium,
+    TaskPriority.low => l10n.priority_low,
   };
 
   static IconData _statusIcon(TaskStatus s) => switch (s) {

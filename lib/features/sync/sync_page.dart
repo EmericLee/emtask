@@ -7,6 +7,7 @@ import '../../core/utils/app_logger.dart';
 import '../../data/datasources/caldav/caldav_account.dart';
 import '../../data/datasources/caldav/connection_test_result.dart';
 import '../../data/providers.dart';
+import '../../l10n/app_localizations.dart';
 import '../diagnostics/diagnostics_providers.dart';
 import 'sync_providers.dart';
 
@@ -63,15 +64,17 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       await storage.save(account);
       ref.invalidate(currentAccountProvider);
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         setState(() => _hasAccount = true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已保存账户配置')),
+          SnackBar(content: Text(l10n.syncPage_accountSaved)),
         );
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('保存失败：$e')),
+          SnackBar(content: Text(l10n.syncPage_saveFailed(e.toString()))),
         );
       }
     } finally {
@@ -94,14 +97,15 @@ class _SyncPageState extends ConsumerState<SyncPage> {
     final pending = ref.watch(pendingSyncCountProvider).valueOrNull ?? 0;
     final testState = ref.watch(connectionTestProvider);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('同步'),
+        title: Text(l10n.sync_title),
         actions: [
           IconButton(
             icon: const Icon(Icons.terminal),
-            tooltip: '日志',
+            tooltip: l10n.syncPage_log,
             onPressed: () => showDialog(
               context: context,
               builder: (_) => const _LogDialog(),
@@ -112,14 +116,14 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const _SectionTitle(title: 'CalDAV 账户'),
+          _SectionTitle(title: l10n.syncPage_caldavAccount),
           const SizedBox(height: 8),
           if (_hasAccount)
             _buildAccountSummary(theme)
           else
             _buildAccountForm(),
           const SizedBox(height: 24),
-          const _SectionTitle(title: '同步状态'),
+          _SectionTitle(title: l10n.syncPage_syncStatus),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -138,30 +142,32 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          state.running ? '同步中…' : '同步就绪',
+                          state.running
+                              ? l10n.syncPage_syncing
+                              : l10n.syncPage_syncReady,
                           style: theme.textTheme.titleMedium,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _StatRow(label: '待上传', value: '$pending'),
+                  _StatRow(label: l10n.syncPage_pendingUpload, value: '$pending'),
                   if (state.lastResult != null) ...[
                     const Divider(),
                     _StatRow(
-                        label: '上次上传',
+                        label: l10n.syncPage_lastUpload,
                         value: '${state.lastResult!.uploaded}'),
                     _StatRow(
-                        label: '上次下载',
+                        label: l10n.syncPage_lastDownload,
                         value: '${state.lastResult!.downloaded}'),
                     _StatRow(
-                        label: '上次删除',
+                        label: l10n.syncPage_lastDelete,
                         value: '${state.lastResult!.deleted}'),
                   ],
                   if (state.error != null) ...[
                     const Divider(),
                     Text(
-                      '错误：${state.error}',
+                      l10n.syncPage_error(state.error.toString()),
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ],
@@ -175,7 +181,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                 ? null
                 : () => ref.read(syncControllerProvider.notifier).sync(),
             icon: const Icon(Icons.sync),
-            label: const Text('立即同步'),
+            label: Text(l10n.syncPage_syncNow),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -183,7 +189,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                 ? null
                 : () => ref.read(syncControllerProvider.notifier).fullSync(),
             icon: const Icon(Icons.sync_problem),
-            label: const Text('全量同步'),
+            label: Text(l10n.syncPage_fullSync),
           ),
           const SizedBox(height: 8),
           Row(
@@ -196,7 +202,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                           .read(syncControllerProvider.notifier)
                           .pushOnly(),
                   icon: const Icon(Icons.upload),
-                  label: const Text('仅上传'),
+                  label: Text(l10n.syncPage_pushOnly),
                 ),
               ),
               const SizedBox(width: 8),
@@ -208,13 +214,13 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                           .read(syncControllerProvider.notifier)
                           .pullOnly(),
                   icon: const Icon(Icons.download),
-                  label: const Text('仅下载'),
+                  label: Text(l10n.syncPage_pullOnly),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          const _SectionTitle(title: '连接测试'),
+          _SectionTitle(title: l10n.syncPage_connectionTest),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -226,7 +232,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                     children: [
                       const Icon(Icons.network_check, size: 20),
                       const SizedBox(width: 8),
-                      Text('Nextcloud 连接测试',
+                      Text(l10n.syncPage_nextcloudTest,
                           style: theme.textTheme.titleMedium),
                       const Spacer(),
                       if (testState.running)
@@ -241,10 +247,13 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                   if (testState.result != null)
                     _ResultView(result: testState.result!)
                   else if (testState.error != null)
-                    Text('错误：${testState.error}',
+                    Text(
+                        testState.error == 'no_account'
+                            ? l10n.syncPage_noAccount
+                            : l10n.syncPage_error(testState.error.toString()),
                         style: const TextStyle(color: Colors.red))
                   else
-                    const Text('点击下方按钮测试与 Nextcloud 的连接。'),
+                    Text(l10n.syncPage_testHint),
                   const SizedBox(height: 8),
                   FilledButton.tonalIcon(
                     onPressed: testState.running
@@ -253,14 +262,14 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                             .read(connectionTestProvider.notifier)
                             .run(),
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('运行测试'),
+                    label: Text(l10n.syncPage_runTest),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 24),
-          const _SectionTitle(title: '同步设置'),
+          _SectionTitle(title: l10n.syncPage_syncSettings),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -322,7 +331,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             const SizedBox(width: 8),
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: '编辑账户',
+              tooltip: AppLocalizations.of(context)!.syncPage_editAccount,
               onPressed: () => setState(() => _hasAccount = false),
             ),
           ],
@@ -332,6 +341,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
   }
 
   Widget _buildAccountForm() {
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -339,29 +349,29 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           children: [
             TextField(
               controller: _urlCtrl,
-              decoration: const InputDecoration(
-                labelText: '服务器地址',
+              decoration: InputDecoration(
+                labelText: l10n.syncPage_serverUrl,
                 hintText: 'https://cloud.example.com',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _userCtrl,
-              decoration: const InputDecoration(
-                labelText: '用户名',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.syncPage_username,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _passCtrl,
-              decoration: const InputDecoration(
-                labelText: '应用密码',
-                helperText: 'Nextcloud：在「安全」设置中生成应用密码',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.syncPage_appPassword,
+                helperText: l10n.syncPage_appPasswordHint,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               obscureText: true,
@@ -369,9 +379,9 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             const SizedBox(height: 8),
             TextField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: '显示名称（可选）',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.syncPage_displayName,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -379,8 +389,8 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: const Text('信任自签名证书'),
-              subtitle: const Text('内网 / UOS 本地部署常用'),
+              title: Text(l10n.syncPage_trustSelfSigned),
+              subtitle: Text(l10n.syncPage_trustSelfSignedDesc),
               value: _trustCert,
               onChanged: (v) => setState(() => _trustCert = v),
             ),
@@ -391,7 +401,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                   TextButton.icon(
                     onPressed: () => setState(() => _hasAccount = true),
                     icon: const Icon(Icons.close, size: 18),
-                    label: const Text('取消'),
+                    label: Text(l10n.common_cancel),
                   ),
                 const Spacer(),
                 FilledButton.icon(
@@ -403,7 +413,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save),
-                  label: const Text('保存'),
+                  label: Text(l10n.syncPage_save),
                 ),
               ],
             ),
@@ -454,12 +464,25 @@ class _ResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _step('1. 基础连通 (GET /status.php)', result.step1Ping, result.success),
-        _step('2. 列出日历 (PROPFIND)', result.step2Calendars, result.success),
-        _step('3. 查询 VTODO (REPORT)', result.step3VTodos, result.success),
+        _step(
+          l10n.syncPage_testStep1,
+          _step1Content(l10n),
+          result.step1Status,
+        ),
+        _step(
+          l10n.syncPage_testStep2,
+          _step2Content(l10n),
+          result.step2Status,
+        ),
+        _step(
+          l10n.syncPage_testStep3,
+          _step3Content(l10n),
+          result.step3Status,
+        ),
         const SizedBox(height: 4),
         Row(
           children: [
@@ -469,7 +492,7 @@ class _ResultView extends StatelessWidget {
               size: 18,
             ),
             const SizedBox(width: 6),
-            Text(result.success ? '测试通过' : '测试失败',
+            Text(result.success ? l10n.syncPage_testPassed : l10n.syncPage_testFailed,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: result.success ? Colors.green : Colors.red,
@@ -486,18 +509,71 @@ class _ResultView extends StatelessWidget {
     );
   }
 
-  Widget _step(String title, String? content, bool success) {
-    final ok = content == null ? null : !content.startsWith('FAIL');
+  /// 构造步骤1的展示内容（本地化摘要 + 技术细节）。
+  String? _step1Content(AppLocalizations l10n) {
+    switch (result.step1Status) {
+      case StepStatus.ok:
+        final summary = l10n.syncPage_testStep1Ok(result.step1StatusCode);
+        return result.step1Detail != null
+            ? '$summary\n${result.step1Detail}'
+            : summary;
+      case StepStatus.fail:
+        return l10n.syncPage_testStepFail(result.step1Error ?? '');
+      case StepStatus.skipped:
+      case StepStatus.pending:
+        return null;
+    }
+  }
+
+  /// 构造步骤2的展示内容。
+  String? _step2Content(AppLocalizations l10n) {
+    switch (result.step2Status) {
+      case StepStatus.ok:
+        final summary = l10n.syncPage_testStep2Ok(result.step2CalendarCount);
+        return result.step2Detail != null
+            ? '$summary\n${result.step2Detail}'
+            : summary;
+      case StepStatus.fail:
+        return l10n.syncPage_testStepFail(result.step2Error ?? '');
+      case StepStatus.skipped:
+      case StepStatus.pending:
+        return null;
+    }
+  }
+
+  /// 构造步骤3的展示内容。
+  String? _step3Content(AppLocalizations l10n) {
+    switch (result.step3Status) {
+      case StepStatus.ok:
+        return l10n.syncPage_testStep3Ok(result.step3VTodoCount);
+      case StepStatus.fail:
+        return l10n.syncPage_testStepFail(result.step3Error ?? '');
+      case StepStatus.skipped:
+        return l10n.syncPage_testStep3Skipped;
+      case StepStatus.pending:
+        return null;
+    }
+  }
+
+  Widget _step(String title, String? content, StepStatus status) {
+    final iconData = switch (status) {
+      StepStatus.ok => Icons.check,
+      StepStatus.fail => Icons.close,
+      StepStatus.skipped => Icons.remove,
+      StepStatus.pending => Icons.remove,
+    };
+    final iconColor = switch (status) {
+      StepStatus.ok => Colors.green,
+      StepStatus.fail => Colors.red,
+      StepStatus.skipped => Colors.grey,
+      StepStatus.pending => Colors.grey,
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            ok == null ? Icons.remove : (ok ? Icons.check : Icons.close),
-            size: 16,
-            color: ok == null ? Colors.grey : (ok ? Colors.green : Colors.red),
-          ),
+          Icon(iconData, size: 16, color: iconColor),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
@@ -538,6 +614,7 @@ class _AutoSyncIntervalSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final interval = ref.watch(autoSyncIntervalProvider);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,15 +622,15 @@ class _AutoSyncIntervalSelector extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('同步检查间隔', style: theme.textTheme.bodyMedium),
+              child: Text(l10n.syncPage_syncInterval, style: theme.textTheme.bodyMedium),
             ),
             DropdownButton<int>(
               value: interval,
-              items: const [
-                DropdownMenuItem(value: 5, child: Text('5 分钟')),
-                DropdownMenuItem(value: 10, child: Text('10 分钟')),
-                DropdownMenuItem(value: 15, child: Text('15 分钟')),
-                DropdownMenuItem(value: 30, child: Text('30 分钟')),
+              items: [
+                DropdownMenuItem(value: 5, child: Text(l10n.syncPage_interval5min)),
+                DropdownMenuItem(value: 10, child: Text(l10n.syncPage_interval10min)),
+                DropdownMenuItem(value: 15, child: Text(l10n.syncPage_interval15min)),
+                DropdownMenuItem(value: 30, child: Text(l10n.syncPage_interval30min)),
               ],
               onChanged: (v) {
                 if (v != null) {
@@ -566,8 +643,7 @@ class _AutoSyncIntervalSelector extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'dirty 任务 10 秒后自动上传；上传后 5 分钟未拉取则拉取；'
-          '超过此处设置的间隔未拉取则强制拉取。',
+          l10n.syncPage_intervalDesc,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.outline,
           ),
@@ -621,6 +697,7 @@ class _LogDialogState extends State<_LogDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Dialog(
       insetPadding: const EdgeInsets.all(24),
@@ -633,12 +710,12 @@ class _LogDialogState extends State<_LogDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
-                  Text('日志 (${_logs.length})',
+                  Text(l10n.syncPage_logCount(_logs.length),
                       style: theme.textTheme.titleMedium),
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close, size: 20),
-                    tooltip: '关闭',
+                    tooltip: l10n.syncPage_close,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -649,7 +726,7 @@ class _LogDialogState extends State<_LogDialog> {
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
                 children: [
-                  Text('自动滚动', style: theme.textTheme.bodySmall),
+                  Text(l10n.syncPage_autoScroll, style: theme.textTheme.bodySmall),
                   const Spacer(),
                   Switch(
                     value: _autoScroll,
@@ -689,7 +766,7 @@ class _LogDialogState extends State<_LogDialog> {
                     IconButton(
                       icon: const Icon(Icons.cleaning_services_outlined,
                           size: 18),
-                      tooltip: '清空日志',
+                      tooltip: l10n.syncPage_clearLog,
                       onPressed: () => setState(() {
                         AppLogger.instance.clear();
                         _logs.clear();
@@ -702,9 +779,9 @@ class _LogDialogState extends State<_LogDialog> {
             const Divider(height: 1),
             Expanded(
               child: _logs.isEmpty
-                  ? const Center(
-                      child: Text('暂无日志',
-                          style: TextStyle(color: Colors.grey)))
+                  ? Center(
+                      child: Text(l10n.syncPage_noLogs,
+                          style: const TextStyle(color: Colors.grey)))
                   : SelectionArea(
                       child: ListView.builder(
                         controller: _scrollCtrl,

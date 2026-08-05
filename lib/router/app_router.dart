@@ -8,6 +8,7 @@ import '../features/settings/settings_page.dart';
 import '../features/sync/sync_page.dart';
 import '../features/tasks/task_detail_page.dart';
 import '../features/tasks/task_page.dart';
+import '../l10n/app_localizations.dart';
 
 /// 路由配置 Provider。
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -113,6 +114,7 @@ class _AppScaffoldState extends State<_AppScaffold>
   Widget build(BuildContext context) {
     final index = _selectedIndex(widget.location);
     final isMobile = PlatformInfo.isMobile;
+    final l10n = AppLocalizations.of(context)!;
 
     if (isMobile) {
       // 手机端：底端导航栏
@@ -124,26 +126,26 @@ class _AppScaffoldState extends State<_AppScaffold>
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,
           onDestinationSelected: (i) => context.go(_pathForIndex(i)),
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.checklist_outlined),
-              selectedIcon: Icon(Icons.checklist),
-              label: '任务',
+              icon: const Icon(Icons.checklist_outlined),
+              selectedIcon: const Icon(Icons.checklist),
+              label: l10n.nav_tasks,
             ),
             NavigationDestination(
-              icon: Icon(Icons.calendar_month_outlined),
-              selectedIcon: Icon(Icons.calendar_month),
-              label: '日历',
+              icon: const Icon(Icons.calendar_month_outlined),
+              selectedIcon: const Icon(Icons.calendar_month),
+              label: l10n.nav_calendars,
             ),
             NavigationDestination(
-              icon: Icon(Icons.sync_outlined),
-              selectedIcon: Icon(Icons.sync),
-              label: '同步',
+              icon: const Icon(Icons.sync_outlined),
+              selectedIcon: const Icon(Icons.sync),
+              label: l10n.nav_sync,
             ),
             NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
-              label: '设置',
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings),
+              label: l10n.nav_settings,
             ),
           ],
         ),
@@ -162,50 +164,50 @@ class _AppScaffoldState extends State<_AppScaffold>
             minWidth: 56,
             minExtendedWidth: 56,
             labelType: NavigationRailLabelType.none,
-            destinations: const [
+            destinations: [
               NavigationRailDestination(
                 icon: Tooltip(
-                  message: '任务',
-                  child: Icon(Icons.checklist_outlined),
+                  message: l10n.nav_tasks,
+                  child: const Icon(Icons.checklist_outlined),
                 ),
                 selectedIcon: Tooltip(
-                  message: '任务',
-                  child: Icon(Icons.checklist),
+                  message: l10n.nav_tasks,
+                  child: const Icon(Icons.checklist),
                 ),
-                label: Text('任务'),
+                label: Text(l10n.nav_tasks),
               ),
               NavigationRailDestination(
                 icon: Tooltip(
-                  message: '日历',
-                  child: Icon(Icons.calendar_month_outlined),
+                  message: l10n.nav_calendars,
+                  child: const Icon(Icons.calendar_month_outlined),
                 ),
                 selectedIcon: Tooltip(
-                  message: '日历',
-                  child: Icon(Icons.calendar_month),
+                  message: l10n.nav_calendars,
+                  child: const Icon(Icons.calendar_month),
                 ),
-                label: Text('日历'),
+                label: Text(l10n.nav_calendars),
               ),
               NavigationRailDestination(
                 icon: Tooltip(
-                  message: '同步',
-                  child: Icon(Icons.sync_outlined),
+                  message: l10n.nav_sync,
+                  child: const Icon(Icons.sync_outlined),
                 ),
                 selectedIcon: Tooltip(
-                  message: '同步',
-                  child: Icon(Icons.sync),
+                  message: l10n.nav_sync,
+                  child: const Icon(Icons.sync),
                 ),
-                label: Text('同步'),
+                label: Text(l10n.nav_sync),
               ),
               NavigationRailDestination(
                 icon: Tooltip(
-                  message: '设置',
-                  child: Icon(Icons.settings_outlined),
+                  message: l10n.nav_settings,
+                  child: const Icon(Icons.settings_outlined),
                 ),
                 selectedIcon: Tooltip(
-                  message: '设置',
-                  child: Icon(Icons.settings),
+                  message: l10n.nav_settings,
+                  child: const Icon(Icons.settings),
                 ),
-                label: Text('设置'),
+                label: Text(l10n.nav_settings),
               ),
             ],
           ),

@@ -44,7 +44,7 @@ class ConnectionTestNotifier extends Notifier<ConnectionTestState> {
       final account = ref.read(currentAccountProvider).valueOrNull;
       if (account == null) {
         state = const ConnectionTestState(
-          error: '未配置账户，请先在「设置」中填写并保存。',
+          error: 'no_account',
         );
         return;
       }

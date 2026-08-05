@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../domain/entities/calendar.dart';
+import '../../l10n/app_localizations.dart';
 import '../sync/sync_providers.dart';
 import '../tasks/task_page.dart';
 import '../tasks/task_providers.dart';
@@ -15,10 +16,11 @@ class CalendarsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final calendarsAsync = ref.watch(calendarListProvider);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('日历'),
+        title: Text(l10n.calendars_title),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -28,13 +30,14 @@ class CalendarsPage extends ConsumerWidget {
                 await repo.refreshFromRemote();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('已从远端刷新日历列表')),
+                    SnackBar(content: Text(l10n.calendars_refreshed)),
                   );
                 }
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('刷新失败：$e')),
+                    SnackBar(
+                        content: Text(l10n.calendars_refreshFailed(e.toString()))),
                   );
                 }
               }
@@ -44,7 +47,8 @@ class CalendarsPage extends ConsumerWidget {
       ),
       body: calendarsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('加载失败：$e')),
+        error: (e, _) =>
+            Center(child: Text(l10n.calendars_loadFailed(e.toString()))),
         data: (list) {
           if (list.isEmpty) {
             return Center(
@@ -53,9 +57,9 @@ class CalendarsPage extends ConsumerWidget {
                 children: [
                   Icon(Icons.cloud_off, size: 64, color: theme.colorScheme.outline),
                   const SizedBox(height: 16),
-                  const Text('尚未配置日历'),
+                  Text(l10n.calendars_emptyTitle),
                   const SizedBox(height: 8),
-                  const Text('请先在「设置」中配置 CalDAV 账户'),
+                  Text(l10n.calendars_emptyMessage),
                 ],
               ),
             );
@@ -82,6 +86,7 @@ class _CalendarTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final color = _parseColor(calendar.color);
     final tasksAsync = ref.watch(taskListProvider);
     final taskCount = tasksAsync.when(
@@ -119,7 +124,7 @@ class _CalendarTile extends ConsumerWidget {
           runSpacing: 4,
           children: [
             if (taskCount != null)
-              _MetaChip(label: '$taskCount 任务'),
+              _MetaChip(label: l10n.calendars_taskCount(taskCount)),
             if (calendar.supportsTasks)
               const _MetaChip(label: 'VTODO'),
             if (calendar.supportsEvents)
@@ -142,7 +147,8 @@ class _CalendarTile extends ConsumerWidget {
                           .set(calendar.url);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('已将「${calendar.displayName}」设为默认日历'),
+                          content: Text(l10n.calendars_setDefaultDone(
+                              calendar.displayName)),
                           duration: const Duration(seconds: 2),
                         ),
                       );
@@ -154,7 +160,7 @@ class _CalendarTile extends ConsumerWidget {
                 foregroundColor: isDefault ? scheme.outline : scheme.primary,
               ),
               child: Text(
-                isDefault ? '默认' : '设为默认',
+                isDefault ? l10n.calendars_default : l10n.calendars_setDefault,
                 style: const TextStyle(fontSize: 12),
               ),
             ),

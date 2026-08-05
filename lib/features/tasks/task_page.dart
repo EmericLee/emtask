@@ -16,6 +16,7 @@ import '../../core/utils/platform_info.dart';
 import '../../data/providers.dart';
 import '../../domain/entities/task.dart';
 import '../../domain/entities/task_status.dart';
+import '../../l10n/app_localizations.dart';
 import '../sync/sync_providers.dart';
 import 'task_detail_page.dart';
 import 'task_list_pdf.dart';
@@ -242,6 +243,7 @@ class TaskPage extends ConsumerWidget {
     final pendingCount = ref.watch(pendingSyncCountProvider).valueOrNull ?? 0;
     final isWide = MediaQuery.of(context).size.width > _wideScreenThreshold;
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
+    final l10n = AppLocalizations.of(context)!;
 
     // 从 SharedPreferences 加载已保存的配置并设置自动保存监听
     final prefs = ref.watch(sharedPreferencesProvider).valueOrNull;
@@ -313,7 +315,7 @@ class TaskPage extends ConsumerWidget {
       if (result.error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('同步失败：${result.error}'),
+            content: Text(l10n.sync_failed(result.error.toString())),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 5),
           ),
@@ -323,7 +325,7 @@ class TaskPage extends ConsumerWidget {
         if (result.uploaded > 0) parts.add('↑${result.uploaded}');
         if (result.downloaded > 0) parts.add('↓${result.downloaded}');
         if (result.deleted > 0) parts.add('✗${result.deleted}');
-        final msg = parts.isEmpty ? '同步完成，无变更' : '同步完成 ${parts.join(' ')}';
+        final msg = parts.isEmpty ? l10n.sync_completedNoChange : l10n.sync_completed(parts.join(' '));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(msg),
@@ -340,7 +342,7 @@ class TaskPage extends ConsumerWidget {
       if (tasks == null || tasks.isEmpty) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('没有可打印的任务')),
+            SnackBar(content: Text(l10n.pdf_noPrintableTasks)),
           );
         }
         return null;
@@ -384,7 +386,7 @@ class TaskPage extends ConsumerWidget {
       if (groups.isEmpty) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('没有可打印的任务')),
+            SnackBar(content: Text(l10n.pdf_noPrintableTasks)),
           );
         }
         return null;
@@ -403,9 +405,9 @@ class TaskPage extends ConsumerWidget {
       if (data == null || !context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('正在生成 PDF...'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(l10n.pdf_generating),
+          duration: const Duration(seconds: 2),
         ),
       );
 
@@ -415,15 +417,16 @@ class TaskPage extends ConsumerWidget {
           calendarColors: data.calendarColors,
           orphanMode: data.orphanMode,
           allTasks: data.allTasks,
+          l10n: l10n,
         );
         final fileName =
-            '任务清单_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}.pdf';
+            l10n.pdf_fileName(DateFormat('yyyyMMdd_HHmm').format(DateTime.now()));
 
         // 尝试弹出系统保存对话框；Linux 上可能缺少 zenity 等依赖，失败时回退到 ~/Downloads。
         String? savePath;
         try {
           savePath = await FilePicker.platform.saveFile(
-            dialogTitle: '保存 PDF 文件',
+            dialogTitle: l10n.pdf_saveDialogTitle,
             fileName: fileName,
             type: FileType.custom,
             allowedExtensions: ['pdf'],
@@ -445,10 +448,10 @@ class TaskPage extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('已保存：$savePath'),
+              content: Text(l10n.pdf_saved(savePath)),
               duration: const Duration(seconds: 10),
               action: SnackBarAction(
-                label: '打开',
+                label: l10n.pdf_open,
                 onPressed: () {
                   if (Platform.isWindows) {
                     Process.run('cmd', ['/c', 'start', '', savePath!]);
@@ -465,7 +468,7 @@ class TaskPage extends ConsumerWidget {
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('生成 PDF 失败：$e')),
+            SnackBar(content: Text(l10n.pdf_generationFailed(e.toString()))),
           );
         }
       }
@@ -487,7 +490,7 @@ class TaskPage extends ConsumerWidget {
               ),
               const SizedBox(width: 10),
             ],
-            const Text('任务'),
+            Text(l10n.tasks_pageTitle),
             const SizedBox(width: 16),
             _ViewModeSwitch(
               current: viewMode,
@@ -523,7 +526,7 @@ class TaskPage extends ConsumerWidget {
           // 导出 PDF（窄屏时移入三点菜单）
           if (!isMobile)
             IconButton(
-              tooltip: '导出 PDF 文件',
+              tooltip: l10n.pdf_export,
               icon: const Icon(Icons.picture_as_pdf_outlined),
               onPressed: onExportPdf,
             ),
@@ -536,7 +539,7 @@ class TaskPage extends ConsumerWidget {
           // 更多选项：显示扩展属性、当前视图时间范围、显示完成的任务、导出PDF
           Builder(builder: (buttonContext) {
             return PopupMenuButton<_OptionMenu>(
-              tooltip: '更多选项',
+              tooltip: l10n.tasks_moreOptions,
               icon: const Icon(Icons.more_vert),
               onSelected: (item) {
                 switch (item) {
@@ -555,22 +558,22 @@ class TaskPage extends ConsumerWidget {
                 CheckedPopupMenuItem<_OptionMenu>(
                   value: _OptionMenu.showExtendedAttr,
                   checked: showExtendedAttr,
-                  child: const Text('显示扩展属性'),
+                  child: Text(l10n.tasks_showExtendedAttr),
                 ),
                 const PopupMenuDivider(),
-                const PopupMenuItem<_OptionMenu>(
+                PopupMenuItem<_OptionMenu>(
                   value: _OptionMenu.currentViewDays,
-                  child: Text('当前视图时间范围…'),
+                  child: Text(l10n.tasks_currentViewRange),
                 ),
-                const PopupMenuItem<_OptionMenu>(
+                PopupMenuItem<_OptionMenu>(
                   value: _OptionMenu.completedRange,
-                  child: Text('显示完成的任务…'),
+                  child: Text(l10n.tasks_showCompletedRange),
                 ),
                 if (isMobile) ...[
                   const PopupMenuDivider(),
-                  const PopupMenuItem<_OptionMenu>(
+                  PopupMenuItem<_OptionMenu>(
                     value: _OptionMenu.exportPdf,
-                    child: Text('导出 PDF 文件'),
+                    child: Text(l10n.pdf_export),
                   ),
                 ],
               ],
@@ -641,11 +644,12 @@ class TaskPage extends ConsumerWidget {
     required bool isWide,
     required String? defaultCalendarUrl,
   }) {
+    final l10n = AppLocalizations.of(context)!;
     final listWidget = tasksAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => _EmptyState(
         icon: Icons.cloud_off,
-        title: '加载失败',
+        title: l10n.common_loadFailed,
         message: e.toString(),
       ),
       data: (tasks) {
@@ -672,10 +676,10 @@ class TaskPage extends ConsumerWidget {
             defaultCalendarUrl: defaultCalendarUrl,
             urlByName: calendarNames);
         if (groups.isEmpty) {
-          return const _EmptyState(
+          return _EmptyState(
             icon: Icons.work_outline,
-            title: '暂无任务',
-            message: '暂没有待办任务',
+            title: l10n.tasks_emptyTitle,
+            message: l10n.tasks_emptyMessage,
           );
         }
         return _CurrentTaskList(
@@ -800,8 +804,9 @@ class _ViewModeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return PopupMenuButton<TaskViewMode>(
-      tooltip: '视图模式',
+      tooltip: l10n.tasks_viewMode,
       onSelected: onSelected,
       initialValue: current,
       padding: iconOnly ? EdgeInsets.zero : const EdgeInsets.all(8),
@@ -818,7 +823,7 @@ class _ViewModeSwitch extends StatelessWidget {
             if (!iconOnly) ...[
               const SizedBox(width: 4),
               Text(
-                _label(current),
+                _label(current, l10n),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: scheme.primary,
                 ),
@@ -834,7 +839,7 @@ class _ViewModeSwitch extends StatelessWidget {
             children: [
               Icon(_icon(m), size: 16, color: scheme.outline),
               const SizedBox(width: 8),
-              Text(_label(m)),
+              Text(_label(m, l10n)),
               if (m == current)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
@@ -854,11 +859,11 @@ class _ViewModeSwitch extends StatelessWidget {
         TaskViewMode.completed => Icons.task_alt,
       };
 
-  static String _label(TaskViewMode m) => switch (m) {
-        TaskViewMode.important => '重要',
-        TaskViewMode.current => '当前',
-        TaskViewMode.all => '全部',
-        TaskViewMode.completed => '完成',
+  static String _label(TaskViewMode m, AppLocalizations l10n) => switch (m) {
+        TaskViewMode.important => l10n.tasks_viewImportant,
+        TaskViewMode.current => l10n.tasks_viewCurrent,
+        TaskViewMode.all => l10n.tasks_viewAll,
+        TaskViewMode.completed => l10n.tasks_viewCompleted,
       };
 }
 
@@ -875,11 +880,11 @@ class _SortModeMenu extends StatelessWidget {
   /// 手机端：仅显示图标，不显示文字标签。
   final bool iconOnly;
 
-  String _label(SortMode mode) => switch (mode) {
-        SortMode.manual => '手动',
-        SortMode.alphabetical => '字母',
-        SortMode.dueDate => '截止时间',
-        SortMode.edited => '编辑时间',
+  String _label(SortMode mode, AppLocalizations l10n) => switch (mode) {
+        SortMode.manual => l10n.tasks_sortManual,
+        SortMode.alphabetical => l10n.tasks_sortAlphabetical,
+        SortMode.dueDate => l10n.tasks_sortDueDate,
+        SortMode.edited => l10n.tasks_sortEdited,
       };
 
   IconData _icon(SortMode mode) => switch (mode) {
@@ -892,8 +897,9 @@ class _SortModeMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return PopupMenuButton<SortMode>(
-      tooltip: '排序方式',
+      tooltip: l10n.tasks_sortMode,
       initialValue: current,
       onSelected: onSelected,
       itemBuilder: (context) => SortMode.values
@@ -903,7 +909,7 @@ class _SortModeMenu extends StatelessWidget {
                   children: [
                     Icon(_icon(m), size: 18, color: theme.colorScheme.outline),
                     const SizedBox(width: 8),
-                    Text(_label(m)),
+                    Text(_label(m, l10n)),
                   ],
                 ),
               ))
@@ -921,7 +927,7 @@ class _SortModeMenu extends StatelessWidget {
             if (!iconOnly) ...[
               const SizedBox(width: 4),
               Text(
-                _label(current),
+                _label(current, l10n),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.outline,
                 ),
@@ -937,13 +943,14 @@ class _SortModeMenu extends StatelessWidget {
 void _showViewDaysPopup(
     BuildContext context, WidgetRef ref, int current) {
   final theme = Theme.of(context);
+  final l10n = AppLocalizations.of(context)!;
   const options = [1, 3, 7, 14, 30, 90];
   String label(int d) {
-    if (d == 1) return '1 天';
-    if (d == 7) return '1 周';
-    if (d == 30) return '1 月';
-    if (d == 90) return '3 月';
-    return '$d 天';
+    if (d == 1) return l10n.tasks_range1day;
+    if (d == 7) return l10n.tasks_range1week;
+    if (d == 30) return l10n.tasks_range1month;
+    if (d == 90) return l10n.tasks_range3months;
+    return l10n.tasks_rangeNdays(d);
   }
 
   final RenderBox button = context.findRenderObject() as RenderBox;
@@ -973,7 +980,7 @@ void _showViewDaysPopup(
                       child: Icon(Icons.check,
                           size: 14, color: theme.colorScheme.primary),
                     ),
-                  Text('截止 ${label(d)} 内'),
+                  Text(l10n.tasks_dueWithin(label(d))),
                 ],
               ),
             ))
@@ -987,23 +994,24 @@ void _showViewDaysPopup(
 void _showCompletedRangePopup(
     BuildContext context, WidgetRef ref, CompletedRange current) {
   final theme = Theme.of(context);
+  final l10n = AppLocalizations.of(context)!;
   const options = CompletedRange.values;
   String label(CompletedRange r) {
     switch (r) {
       case CompletedRange.off:
-        return '不显示';
+        return l10n.tasks_completedRangeOff;
       case CompletedRange.day1:
-        return '1 天';
+        return l10n.tasks_range1day;
       case CompletedRange.day3:
-        return '3 天';
+        return l10n.tasks_range3days;
       case CompletedRange.day7:
-        return '7 天';
+        return l10n.tasks_range7days;
       case CompletedRange.month1:
-        return '1 月';
+        return l10n.tasks_range1month;
       case CompletedRange.year1:
-        return '1 年';
+        return l10n.tasks_range1year;
       case CompletedRange.currentYear:
-        return '当年';
+        return l10n.tasks_rangeCurrentYear;
     }
   }
 
@@ -1068,6 +1076,7 @@ class _CalendarFilterMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final list = syncedCalendars;
     final isAll = selected == null;
     final selectedCal = isAll
@@ -1082,7 +1091,7 @@ class _CalendarFilterMenu extends StatelessWidget {
         value: '__all__',
         child: Row(
           children: [
-            const Text('全部清单'),
+            Text(l10n.tasks_allCalendars),
             const SizedBox(width: 8),
             Text(
               '($totalCount)',
@@ -1124,7 +1133,7 @@ class _CalendarFilterMenu extends StatelessWidget {
     ];
 
     return PopupMenuButton<String?>(
-      tooltip: '按清单过滤',
+      tooltip: l10n.tasks_filterByCalendar,
       initialValue: isAll ? '__all__' : selected,
       onSelected: (v) => onSelected(v == '__all__' ? null : v),
       itemBuilder: (context) => items,
@@ -1155,7 +1164,7 @@ class _CalendarFilterMenu extends StatelessWidget {
             if (!iconOnly) ...[
               const SizedBox(width: 4),
               Text(
-                isAll ? '清单' : selectedName!,
+                isAll ? l10n.tasks_calendarLabel : selectedName!,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: isAll
                       ? theme.colorScheme.outline
@@ -1198,11 +1207,12 @@ class _TagFilterMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final isAll = selectedTag == null || selectedTag == '__all__';
     final items = <PopupMenuEntry<String?>>[
-      const PopupMenuItem<String?>(
+      PopupMenuItem<String?>(
         value: '__all__',
-        child: Text('全部'),
+        child: Text(l10n.common_all),
       ),
       if (tags.isNotEmpty) const PopupMenuDivider(),
       ...tags.map((tag) => PopupMenuItem<String?>(
@@ -1212,7 +1222,7 @@ class _TagFilterMenu extends StatelessWidget {
     ];
 
     return PopupMenuButton<String?>(
-      tooltip: '按标签过滤',
+      tooltip: l10n.tasks_filterByTag,
       initialValue: isAll ? '__all__' : selectedTag,
       onSelected: onSelected,
       itemBuilder: (context) => items,
@@ -1229,7 +1239,7 @@ class _TagFilterMenu extends StatelessWidget {
             if (!iconOnly) ...[
               const SizedBox(width: 4),
               Text(
-                isAll ? '标签' : selectedTag!,
+                isAll ? l10n.tasks_tagLabel : selectedTag!,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: isAll ? theme.colorScheme.outline : theme.colorScheme.primary,
                 ),
@@ -1293,6 +1303,7 @@ class _SyncButtonState extends State<_SyncButton>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final hasPending = widget.pendingCount > 0;
     final color = hasPending ? scheme.primary : scheme.outline;
 
@@ -1300,7 +1311,7 @@ class _SyncButtonState extends State<_SyncButton>
       alignment: Alignment.center,
       children: [
         IconButton(
-          tooltip: hasPending ? '同步（${widget.pendingCount} 项待同步）' : '同步',
+          tooltip: hasPending ? l10n.sync_withPending(widget.pendingCount) : l10n.sync_title,
           icon: SizedBox(
             width: 24,
             height: 24,
@@ -1589,8 +1600,9 @@ class _CurrentTaskListState extends ConsumerState<_CurrentTaskList> {
         await repo.delete(task.uid);
       } catch (e) {
         if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('删除失败: $e')),
+            SnackBar(content: Text(l10n.tasks_deleteFailed(e.toString()))),
           );
         }
       }
@@ -1665,7 +1677,8 @@ class _CurrentTaskListState extends ConsumerState<_CurrentTaskList> {
   /// 提交内联标题编辑。
   Future<void> _commitInlineTitle(Task task, String title) async {
     setState(() => _editingTitleTaskId = null);
-    final finalTitle = title.isEmpty ? '新任务' : title;
+    final l10n = AppLocalizations.of(context)!;
+    final finalTitle = title.isEmpty ? l10n.tasks_newTask : title;
     if (finalTitle == task.summary) return;
     final repo = ref.read(taskRepositoryProvider);
     await repo.update(task.copyWith(
@@ -1714,6 +1727,7 @@ class _CurrentTaskListState extends ConsumerState<_CurrentTaskList> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final entries = widget.groups.entries.toList();
     // 手动排序模式下允许拖拽重排
     final canReorder = ref.watch(_currentSortModeProvider) == SortMode.manual;
@@ -1802,7 +1816,7 @@ class _CurrentTaskListState extends ConsumerState<_CurrentTaskList> {
                     // 右端按钮组：增加任务 + 展开/折叠（辅助样式，不醒目）
                     if (firstUrl != null) ...[
                       _AddButton(
-                        tooltip: '在此清单创建任务',
+                        tooltip: l10n.tasks_createInCalendar,
                         onPressed: () =>
                             _createTaskInCalendar(firstUrl, tree.roots),
                       ),
@@ -2511,6 +2525,7 @@ class _CurrentTaskListState extends ConsumerState<_CurrentTaskList> {
   Widget _buildDragPreview() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final block = _dragBlock;
     if (block == null ||
         _dragPointerPos == null ||
@@ -2552,7 +2567,7 @@ class _CurrentTaskListState extends ConsumerState<_CurrentTaskList> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        head.summary.isEmpty ? '新任务' : head.summary,
+                        head.summary.isEmpty ? l10n.tasks_newTask : head.summary,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -2798,6 +2813,7 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final fmt = DateFormat('MM/dd');
     final fmtAttr = DateFormat('MM-dd HH:mm');
     final hasNote = widget.task.description.trim().isNotEmpty;
@@ -2805,10 +2821,10 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
     final showAttr = widget.showExtendedAttr;
     // 属性行信息：远端创建、远端修改、本地修改、同步状态（null 显示 "-"）
     final attrParts = <String>[
-      '远端创建 ${t.created != null ? fmtAttr.format(t.created!.toLocal()) : '-'}',
-      '远端修改 ${t.lastModified != null ? fmtAttr.format(t.lastModified!.toLocal()) : '-'}',
-      '本地修改 ${t.localModifiedAt != null ? fmtAttr.format(t.localModifiedAt!.toLocal()) : '-'}',
-      t.dirty ? '待同步' : '已同步',
+      l10n.tasks_remoteCreated(t.created != null ? fmtAttr.format(t.created!.toLocal()) : '-'),
+      l10n.tasks_remoteModified(t.lastModified != null ? fmtAttr.format(t.lastModified!.toLocal()) : '-'),
+      l10n.tasks_localModified(t.localModifiedAt != null ? fmtAttr.format(t.localModifiedAt!.toLocal()) : '-'),
+      t.dirty ? l10n.tasks_pendingSync : l10n.tasks_synced,
     ];
 
     return Container(
@@ -2991,7 +3007,7 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
                     else
                       PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
-                        tooltip: '更多操作',
+                        tooltip: l10n.tasks_moreActions,
                         onSelected: (value) {
                           switch (value) {
                             case 'add_subtask':
@@ -3010,7 +3026,7 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
                                 Icon(Icons.add,
                                     size: 16, color: Theme.of(ctx).colorScheme.primary),
                                 const SizedBox(width: 6),
-                                const Text('添加子任务'),
+                                Text(l10n.tasks_addSubtask),
                               ],
                             ),
                           ),
@@ -3021,7 +3037,7 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
                                 Icon(Icons.delete_outline,
                                     size: 16, color: Theme.of(ctx).colorScheme.error),
                                 const SizedBox(width: 6),
-                                const Text('删除'),
+                                Text(l10n.common_delete),
                               ],
                             ),
                           ),
@@ -3039,7 +3055,7 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
                     const SizedBox(width: 5),
                     // 优先级：点击切换 高→低→无→高（不弹菜单）
                     Tooltip(
-                      message: '优先级：${_priorityLabel(widget.task.priority)}',
+                      message: l10n.tasks_priorityWithLabel(_priorityLabel(widget.task.priority, l10n)),
                       child: _IconButton(
                         icon: _priorityIcon(widget.task.priority),
                         color: widget.task.priority == TaskPriority.none
@@ -3097,8 +3113,9 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
       await repo.update(updated);
     } catch (e) {
       if (ref.context.mounted) {
+        final l10n = AppLocalizations.of(ref.context)!;
         ScaffoldMessenger.of(ref.context).showSnackBar(
-          SnackBar(content: Text('更新失败: $e')),
+          SnackBar(content: Text(l10n.tasks_updateFailed(e.toString()))),
         );
       }
     }
@@ -3123,8 +3140,9 @@ class _WorkTaskTileState extends ConsumerState<_WorkTaskTile> {
       await repo.update(updated);
     } catch (e) {
       if (ref.context.mounted) {
+        final l10n = AppLocalizations.of(ref.context)!;
         ScaffoldMessenger.of(ref.context).showSnackBar(
-          SnackBar(content: Text('更新失败: $e')),
+          SnackBar(content: Text(l10n.tasks_updateFailed(e.toString()))),
         );
       }
     }
@@ -3243,8 +3261,9 @@ class _CollapseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Tooltip(
-      message: collapsed ? '展开' : '折叠',
+      message: collapsed ? l10n.tasks_expand : l10n.tasks_collapse,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(12),
@@ -3300,8 +3319,9 @@ class _QuickAddBarState extends ConsumerState<_QuickAddBar> {
     final url = widget.defaultCalendarUrl ??
         widget.syncedCalendars.firstOrNull?.url;
     if (url == null) {
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请先在日历页面设置默认日历')),
+        SnackBar(content: Text(l10n.tasks_setDefaultCalendarFirst)),
       );
       return;
     }
@@ -3342,12 +3362,13 @@ class _QuickAddBarState extends ConsumerState<_QuickAddBar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final defaultCal = widget.syncedCalendars
         .where((c) => c.url == widget.defaultCalendarUrl)
         .firstOrNull;
     // 默认日历未设置时，显示第一个已同步日历的名称作为提示
     final calName = defaultCal?.name ??
-        (widget.syncedCalendars.isEmpty ? '无可用日历' : widget.syncedCalendars.first.name);
+        (widget.syncedCalendars.isEmpty ? l10n.tasks_noAvailableCalendar : widget.syncedCalendars.first.name);
     final calColor = defaultCal?.color ??
         (widget.syncedCalendars.isEmpty ? Colors.grey : widget.syncedCalendars.first.color);
 
@@ -3369,7 +3390,7 @@ class _QuickAddBarState extends ConsumerState<_QuickAddBar> {
               controller: _ctrl,
               focusNode: _focus,
               decoration: InputDecoration(
-                hintText: '快速添加任务到「$calName」…',
+                hintText: l10n.tasks_quickAddHint(calName),
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.outline,
                 ),
@@ -3617,18 +3638,18 @@ class _EmptyState extends StatelessWidget {
 
 // ==================== 任务条信息图标辅助函数 ====================
 
-String _statusLabel(TaskStatus s) => switch (s) {
-      TaskStatus.needsAction => '需要操作',
-      TaskStatus.inProcess => '进行中',
-      TaskStatus.completed => '已完成',
-      TaskStatus.cancelled => '已取消',
+String _statusLabel(TaskStatus s, AppLocalizations l10n) => switch (s) {
+      TaskStatus.needsAction => l10n.status_needsAction,
+      TaskStatus.inProcess => l10n.status_inProcess,
+      TaskStatus.completed => l10n.status_completed,
+      TaskStatus.cancelled => l10n.status_cancelled,
     };
 
-String _priorityLabel(TaskPriority p) => switch (p) {
-      TaskPriority.none => '无',
-      TaskPriority.high => '高',
-      TaskPriority.medium => '中',
-      TaskPriority.low => '低',
+String _priorityLabel(TaskPriority p, AppLocalizations l10n) => switch (p) {
+      TaskPriority.none => l10n.priority_none,
+      TaskPriority.high => l10n.priority_high,
+      TaskPriority.medium => l10n.priority_medium,
+      TaskPriority.low => l10n.priority_low,
     };
 
 IconData _statusIcon(TaskStatus s) => switch (s) {

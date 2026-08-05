@@ -1,0 +1,9 @@
+# Flutter 本地化代码生成配置。
+#
+# 模板语言为简体中文（app_zh.arb），缺翻译时回退到中文。
+# 生成结果输出到 lib/l10n/，作为普通源码导入（synthetic-package: false）。
+arb-dir: lib/l10n
+template-arb-file: app_zh.arb
+output-localization-file: app_localizations.dart
+output-dir: lib/l10n
+synthetic-package: false

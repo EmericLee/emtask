@@ -1,10 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/locale/locale_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/utils/platform_info.dart';
+import '../../l10n/app_localizations.dart';
 import '../tasks/task_providers.dart';
+
+/// 主题预设的本地化名称。
+///
+/// AppThemePreset.name 仅作非 UI 场景的回退；显示时通过此函数查表获取当前语言名称。
+String _presetName(AppLocalizations l10n, AppThemePreset preset) {
+  return switch (preset.id) {
+    'sky' => l10n.theme_sky,
+    'meadow' => l10n.theme_meadow,
+    'blossom' => l10n.theme_blossom,
+    'forest' => l10n.theme_forest,
+    'ocean' => l10n.theme_ocean,
+    'rose' => l10n.theme_rose,
+    'slate' => l10n.theme_slate,
+    'midnight' => l10n.theme_midnight,
+    'cosmos' => l10n.theme_cosmos,
+    'amethyst' => l10n.theme_amethyst,
+    'obsidian' => l10n.theme_obsidian,
+    _ => preset.name,
+  };
+}
 
 /// 设置页：外观 + 任务列表显示 + 关于。
 class SettingsPage extends ConsumerWidget {
@@ -12,27 +34,34 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+      appBar: AppBar(title: Text(l10n.settings_title)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // 主题选择
-          Text('外观',
+          Text(l10n.settings_appearance,
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           _ThemeSelector(ref: ref),
           const SizedBox(height: 24),
+          // 语言选择
+          Text(l10n.settings_language,
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _LanguageSelector(ref: ref),
+          const SizedBox(height: 24),
           // 任务列表显示设置
-          Text('任务列表',
+          Text(l10n.settings_taskList,
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           _OrphanModeSelector(ref: ref),
           const SizedBox(height: 12),
           // 日期字段是否显示时间
           SwitchListTile(
-            title: const Text('日期字段显示时间'),
-            subtitle: const Text('关闭时仅显示日期，开启后日期选择器可设置时分'),
+            title: Text(l10n.settings_showTimeInDate),
+            subtitle: Text(l10n.settings_showTimeInDateDesc),
             value: ref.watch(showTimeInDateFieldProvider),
             onChanged: (v) =>
                 ref.read(showTimeInDateFieldProvider.notifier).state = v,
@@ -41,8 +70,9 @@ class SettingsPage extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.info_outline),
-              title: const Text('关于'),
-              subtitle: Text('EM Task · 平台：${PlatformInfo.platformName}'),
+              title: Text(l10n.settings_about),
+              subtitle:
+                  Text(l10n.settings_aboutPlatform(PlatformInfo.platformName)),
             ),
           ),
         ],
@@ -62,6 +92,7 @@ class _ThemeSelector extends StatelessWidget {
     final themeState = ref.watch(themeControllerProvider);
     final controller = ref.read(themeControllerProvider.notifier);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     final preset = themeState.preset;
     final forcedBrightness = preset.brightness; // null / light / dark
@@ -75,7 +106,7 @@ class _ThemeSelector extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Row(
               children: [
-                Text('模式', style: theme.textTheme.labelLarge),
+                Text(l10n.settings_mode, style: theme.textTheme.labelLarge),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Container(
@@ -97,8 +128,8 @@ class _ThemeSelector extends StatelessWidget {
                         Expanded(
                           child: Text(
                             preset.forceDark
-                                ? '当前为深色风格配色，固定深色模式'
-                                : '当前为浅色风格配色，固定浅色模式',
+                                ? l10n.settings_darkPresetFixed
+                                : l10n.settings_lightPresetFixed,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.outline,
                             ),
@@ -116,25 +147,25 @@ class _ThemeSelector extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Row(
               children: [
-                Text('模式', style: theme.textTheme.labelLarge),
+                Text(l10n.settings_mode, style: theme.textTheme.labelLarge),
                 const SizedBox(width: 12),
                 Expanded(
                   child: SegmentedButton<ThemeMode>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: ThemeMode.system,
-                        icon: Icon(Icons.brightness_auto, size: 18),
-                        label: Text('跟随系统'),
+                        icon: const Icon(Icons.brightness_auto, size: 18),
+                        label: Text(l10n.common_followSystem),
                       ),
                       ButtonSegment(
                         value: ThemeMode.light,
-                        icon: Icon(Icons.light_mode, size: 18),
-                        label: Text('浅色'),
+                        icon: const Icon(Icons.light_mode, size: 18),
+                        label: Text(l10n.settings_light),
                       ),
                       ButtonSegment(
                         value: ThemeMode.dark,
-                        icon: Icon(Icons.dark_mode, size: 18),
-                        label: Text('深色'),
+                        icon: const Icon(Icons.dark_mode, size: 18),
+                        label: Text(l10n.settings_dark),
                       ),
                     ],
                     selected: {themeState.themeMode},
@@ -145,7 +176,7 @@ class _ThemeSelector extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 12),
-        Text('配色', style: theme.textTheme.labelLarge),
+        Text(l10n.settings_colorScheme, style: theme.textTheme.labelLarge),
         const SizedBox(height: 8),
         // 所有配色合在一起展示（浅色/中色/深色三类按列表顺序排列）
         Wrap(
@@ -165,6 +196,51 @@ class _ThemeSelector extends StatelessWidget {
   }
 }
 
+/// 语言选择器：跟随系统 / 简体中文 / 繁體中文 / English。
+///
+/// 语言名称始终以母语显示（如 English 不翻译为"英文"），便于用户在任意
+/// 当前语言下找到目标语言。ChoiceChip + Wrap 自适应窄屏换行。
+class _LanguageSelector extends StatelessWidget {
+  const _LanguageSelector({required this.ref});
+
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final preference = ref.watch(localeControllerProvider);
+    final controller = ref.read(localeControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context)!;
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoiceChip(
+          label: Text(l10n.common_followSystem),
+          selected: preference == LocalePreference.system,
+          onSelected: (_) =>
+              controller.setPreference(LocalePreference.system),
+        ),
+        ChoiceChip(
+          label: const Text('简体中文'),
+          selected: preference == LocalePreference.zh,
+          onSelected: (_) => controller.setPreference(LocalePreference.zh),
+        ),
+        ChoiceChip(
+          label: const Text('繁體中文'),
+          selected: preference == LocalePreference.zhTW,
+          onSelected: (_) => controller.setPreference(LocalePreference.zhTW),
+        ),
+        ChoiceChip(
+          label: const Text('English'),
+          selected: preference == LocalePreference.en,
+          onSelected: (_) => controller.setPreference(LocalePreference.en),
+        ),
+      ],
+    );
+  }
+}
+
 /// 标签过滤后孤儿任务的显示模式选择器。
 class _OrphanModeSelector extends StatelessWidget {
   const _OrphanModeSelector({required this.ref});
@@ -175,6 +251,7 @@ class _OrphanModeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final mode = ref.watch(orphanDisplayModeProvider);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,20 +260,20 @@ class _OrphanModeSelector extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Row(
             children: [
-              Text('过滤孤儿任务', style: theme.textTheme.labelLarge),
+              Text(l10n.settings_filterOrphan, style: theme.textTheme.labelLarge),
               const SizedBox(width: 12),
               Expanded(
                 child: SegmentedButton<OrphanDisplayMode>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: OrphanDisplayMode.tree,
-                      icon: Icon(Icons.account_tree_outlined, size: 18),
-                      label: Text('树状'),
+                      icon: const Icon(Icons.account_tree_outlined, size: 18),
+                      label: Text(l10n.settings_orphanTree),
                     ),
                     ButtonSegment(
                       value: OrphanDisplayMode.prefix,
-                      icon: Icon(Icons.label_outline, size: 18),
-                      label: Text('前缀'),
+                      icon: const Icon(Icons.label_outline, size: 18),
+                      label: Text(l10n.settings_orphanPrefix),
                     ),
                   ],
                   selected: {mode},
@@ -212,8 +289,8 @@ class _OrphanModeSelector extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             mode == OrphanDisplayMode.tree
-                ? '树状：向上追溯父任务链，保持完整树状结构。'
-                : '前缀：孤儿任务提升为根，标题前显示父路径前缀。',
+                ? l10n.settings_orphanTreeDesc
+                : l10n.settings_orphanPrefixDesc,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.outline,
             ),
@@ -239,16 +316,18 @@ class _ColorChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     // 预览亮度：浅色类强制 light，深色类强制 dark，中色类跟随当前主题。
     // 中色类通过 AppTheme.schemeFor 生成中灰调背景，预览与实际应用效果一致。
     final brightness =
         preset.brightness ?? Theme.of(context).brightness;
     final scheme = AppTheme.schemeFor(preset, brightness);
+    final name = _presetName(l10n, preset);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Tooltip(
-        message: preset.name,
+        message: name,
         child: Container(
           width: 72,
           padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
@@ -290,7 +369,7 @@ class _ColorChip extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                preset.name,
+                name,
                 style: TextStyle(
                   fontSize: 11,
                   color: scheme.onSurface,

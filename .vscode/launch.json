@@ -1,0 +1,30 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Flutter: 调试（选择设备）",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart"
+        },
+        {
+            "name": "Flutter: Profile 模式",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "Flutter: 手机调试",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart",
+            "deviceId": "AG2H024704003857",
+            "args": [
+                "--enable-vm-service=49152"
+            ],
+            "vmServicePort": 49152,
+            "flutterMode": "debug"
+        }
+    ]
+}

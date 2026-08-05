@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../domain/entities/task.dart';
 import '../../domain/entities/task_status.dart';
+import '../../l10n/app_localizations.dart';
 import 'task_providers.dart';
 
 /// 构建任务清单 PDF。
@@ -23,6 +24,7 @@ Future<Uint8List> buildTaskListPdf({
   required Map<String, Color> calendarColors,
   required OrphanDisplayMode orphanMode,
   required List<Task> allTasks,
+  required AppLocalizations l10n,
 }) async {
   // 从本地 asset 加载中文字体（离线可用，跨平台一致）。
   // 使用可变字体，pdf 包取默认实例（wght=400）；Bold 亦用同一字体（与此前效果一致）。
@@ -44,7 +46,7 @@ Future<Uint8List> buildTaskListPdf({
   // 标题区
   widgets.add(
     pw.Text(
-      '当前任务清单',
+      l10n.pdf_currentList,
       style: pw.TextStyle(font: boldFont, fontSize: 22),
     ),
   );
@@ -52,7 +54,7 @@ Future<Uint8List> buildTaskListPdf({
     pw.Padding(
       padding: const pw.EdgeInsets.only(top: 4, bottom: 4),
       child: pw.Text(
-        '生成时间：${fmt.format(now)}    任务总数：$totalCount',
+        '${l10n.pdf_generatedAt(fmt.format(now))}    ${l10n.pdf_taskCount(totalCount)}',
         style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
       ),
     ),
@@ -118,7 +120,7 @@ Future<Uint8List> buildTaskListPdf({
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(24),
       header: (context) => pw.Text(
-        '当前任务清单  ·  ${fmt.format(now)}',
+        l10n.pdf_headerTitle(fmt.format(now)),
         style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey500),
       ),
       build: (context) => widgets,

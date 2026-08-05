@@ -251,10 +251,13 @@ class CalDavClient {
         path: statusUrl,
         headers: {'Accept': 'application/json'},
       );
-      r.step1Ping = 'OK (${resp.statusCode})\n${resp.body.substring(0, resp.body.length > 300 ? 300 : resp.body.length)}';
+      r.step1Status = StepStatus.ok;
+      r.step1StatusCode = resp.statusCode;
+      r.step1Detail = resp.body.substring(0, resp.body.length > 300 ? 300 : resp.body.length);
       AppLogger.instance.i(tag, '步骤1通过: HTTP ${resp.statusCode}');
     } catch (e, s) {
-      r.step1Ping = 'FAIL: $e';
+      r.step1Status = StepStatus.fail;
+      r.step1Error = e.toString();
       AppLogger.instance.e(tag, '步骤1失败: ping status.php', error: e, stackTrace: s);
       r.success = false;
       return r;
@@ -264,19 +267,23 @@ class CalDavClient {
     try {
       AppLogger.instance.d(tag, '步骤2: PROPFIND ${account.nextcloudCalendarsHome}');
       final list = await listCalendars();
-      r.step2Calendars = 'OK: 共 ${list.length} 个日历（含 VTODO 支持）';
+      r.step2Status = StepStatus.ok;
+      r.step2CalendarCount = list.length;
+      final details = <String>[];
       for (final c in list) {
-        r.step2Calendars += '\n  - ${c.displayName}  ${c.href}  ctag=${c.ctag ?? "-"}';
+        details.add('  - ${c.displayName}  ${c.href}  ctag=${c.ctag ?? "-"}');
       }
+      r.step2Detail = details.join('\n');
       AppLogger.instance.i(tag, '步骤2通过: ${list.length} 个日历');
       if (list.isEmpty) {
-        r.step3VTodos = '跳过（无支持 VTODO 的日历）';
+        r.step3Status = StepStatus.skipped;
         r.success = true;
         return r;
       }
       r.firstCalendarHref = list.first.href;
     } catch (e, s) {
-      r.step2Calendars = 'FAIL: $e';
+      r.step2Status = StepStatus.fail;
+      r.step2Error = e.toString();
       AppLogger.instance.e(tag, '步骤2失败: 列日历', error: e, stackTrace: s);
       r.success = false;
       return r;
@@ -286,11 +293,13 @@ class CalDavClient {
     try {
       AppLogger.instance.d(tag, '步骤3: REPORT ${r.firstCalendarHref}');
       final todos = await listVTodos(r.firstCalendarHref!);
-      r.step3VTodos = 'OK: 共 ${todos.length} 个 VTODO';
+      r.step3Status = StepStatus.ok;
+      r.step3VTodoCount = todos.length;
       AppLogger.instance.i(tag, '步骤3通过: ${todos.length} 个 VTODO');
       r.success = true;
     } catch (e, s) {
-      r.step3VTodos = 'FAIL: $e';
+      r.step3Status = StepStatus.fail;
+      r.step3Error = e.toString();
       AppLogger.instance.e(tag, '步骤3失败: 查询 VTODO', error: e, stackTrace: s);
       r.success = false;
     }
@@ -340,7 +349,7 @@ class CalDavClient {
         'HTTP ${resp.statusCode} $method $uri\n$snippet',
       );
       throw CalDavException(
-        '请求失败：$method $uri → ${resp.statusCode}',
+        '$method $uri → ${resp.statusCode}',
         statusCode: resp.statusCode,
         responseBody: resp.body,
       );
