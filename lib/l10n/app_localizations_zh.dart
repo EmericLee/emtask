@@ -119,6 +119,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String settings_version(String version) {
+    return '版本：$version';
+  }
+
+  @override
   String get common_all => '全部';
 
   @override
@@ -693,6 +698,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncPage_noAccount => '未配置账户，请先在「设置」中填写并保存。';
 
   @override
+  String get syncPage_testConnection => '测试连接';
+
+  @override
+  String get syncPage_forgetAccount => '遗忘账号';
+
+  @override
+  String get syncPage_forgetAccountConfirm =>
+      '确定要清除所有账号信息和配置吗？此操作不可恢复，将恢复到初始状态。';
+
+  @override
+  String get syncPage_forgetAccountDone => '已清除所有账号信息';
+
+  @override
+  String syncPage_forgetAccountFailed(String error) {
+    return '清除失败：$error';
+  }
+
+  @override
   String get pdf_currentList => '当前任务清单';
 
   @override
@@ -823,6 +846,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String settings_aboutPlatform(String platform) {
     return 'EM Task · 平台：$platform';
+  }
+
+  @override
+  String settings_version(String version) {
+    return '版本：$version';
   }
 
   @override
@@ -1398,6 +1426,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get syncPage_noAccount => '未配置帳戶，請先在「設定」中填寫並儲存。';
+
+  @override
+  String get syncPage_testConnection => '測試連接';
+
+  @override
+  String get syncPage_forgetAccount => '遺忘帳號';
+
+  @override
+  String get syncPage_forgetAccountConfirm =>
+      '確定要清除所有帳號資訊和設定嗎？此操作不可復原，將恢復到初始狀態。';
+
+  @override
+  String get syncPage_forgetAccountDone => '已清除所有帳號資訊';
+
+  @override
+  String syncPage_forgetAccountFailed(String error) {
+    return '清除失敗：$error';
+  }
 
   @override
   String get pdf_currentList => '當前任務清單';

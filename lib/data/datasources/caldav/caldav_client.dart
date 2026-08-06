@@ -238,7 +238,11 @@ class CalDavClient {
   /// 连接测试：依次执行 ping、列出日历、查询第一个日历的 VTODO 数量。
   ///
   /// 返回分步结果，便于在诊断页显示。所有异常都被捕获并写入结果。
-  Future<ConnectionTestResult> testConnection() async {
+  ///
+  /// [onProgress] 在每步完成后回调，用于渐进式展示（可为 null）。
+  Future<ConnectionTestResult> testConnection({
+    void Function(ConnectionTestResult)? onProgress,
+  }) async {
     AppLogger.instance.i(tag, '==== 开始连接测试 ====');
     final r = ConnectionTestResult();
 
@@ -255,11 +259,13 @@ class CalDavClient {
       r.step1StatusCode = resp.statusCode;
       r.step1Detail = resp.body.substring(0, resp.body.length > 300 ? 300 : resp.body.length);
       AppLogger.instance.i(tag, '步骤1通过: HTTP ${resp.statusCode}');
+      onProgress?.call(r);
     } catch (e, s) {
       r.step1Status = StepStatus.fail;
       r.step1Error = e.toString();
       AppLogger.instance.e(tag, '步骤1失败: ping status.php', error: e, stackTrace: s);
       r.success = false;
+      onProgress?.call(r);
       return r;
     }
 
@@ -278,14 +284,17 @@ class CalDavClient {
       if (list.isEmpty) {
         r.step3Status = StepStatus.skipped;
         r.success = true;
+        onProgress?.call(r);
         return r;
       }
       r.firstCalendarHref = list.first.href;
+      onProgress?.call(r);
     } catch (e, s) {
       r.step2Status = StepStatus.fail;
       r.step2Error = e.toString();
       AppLogger.instance.e(tag, '步骤2失败: 列日历', error: e, stackTrace: s);
       r.success = false;
+      onProgress?.call(r);
       return r;
     }
 
@@ -297,11 +306,13 @@ class CalDavClient {
       r.step3VTodoCount = todos.length;
       AppLogger.instance.i(tag, '步骤3通过: ${todos.length} 个 VTODO');
       r.success = true;
+      onProgress?.call(r);
     } catch (e, s) {
       r.step3Status = StepStatus.fail;
       r.step3Error = e.toString();
       AppLogger.instance.e(tag, '步骤3失败: 查询 VTODO', error: e, stackTrace: s);
       r.success = false;
+      onProgress?.call(r);
     }
 
     AppLogger.instance.i(tag, '==== 连接测试结束 success=${r.success} ====');

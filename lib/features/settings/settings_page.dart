@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/locale/locale_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -7,6 +8,12 @@ import '../../core/theme/theme_controller.dart';
 import '../../core/utils/platform_info.dart';
 import '../../l10n/app_localizations.dart';
 import '../tasks/task_providers.dart';
+
+/// 应用版本信息 Provider（仅读取一次）。
+final appVersionProvider = FutureProvider<String>((ref) async {
+  final info = await PackageInfo.fromPlatform();
+  return '${info.version}+${info.buildNumber}';
+});
 
 /// 主题预设的本地化名称。
 ///
@@ -71,8 +78,22 @@ class SettingsPage extends ConsumerWidget {
             child: ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l10n.settings_about),
-              subtitle:
-                  Text(l10n.settings_aboutPlatform(PlatformInfo.platformName)),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.settings_aboutPlatform(
+                      PlatformInfo.platformName)),
+                  Consumer(builder: (context, ref, _) {
+                    final version = ref.watch(appVersionProvider);
+                    return version.when(
+                      data: (v) => Text(l10n.settings_version(v),
+                          style: Theme.of(context).textTheme.bodySmall),
+                      loading: () => const SizedBox.shrink(),
+                      error: (_, _) => const SizedBox.shrink(),
+                    );
+                  }),
+                ],
+              ),
             ),
           ),
         ],

@@ -369,6 +369,13 @@ class SyncRepositoryImpl implements SyncRepository {
     }
     if (icalData == null || icalData.isEmpty) return false;
 
+    // sync-collection 会返回日历下所有变更资源（含 VEVENT），
+    // 非 VTODO 资源静默跳过，不作为解析错误处理。
+    if (!icalData.contains('BEGIN:VTODO')) {
+      AppLogger.instance.d(_tag, '跳过非 VTODO 资源: ${r.href}');
+      return false;
+    }
+
     final task = IcalSerializer.parseVTodo(
       icalData,
       calendarUrl: calendarUrl,

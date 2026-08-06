@@ -51,6 +51,14 @@
       }
     }
   },
+  "settings_version": "版本：{version}",
+  "@settings_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
 
   "common_all": "全部",
   "common_delete": "刪除",
@@ -260,6 +268,12 @@
   "syncPage_clearLog": "清空日誌",
   "syncPage_noLogs": "暫無日誌",
   "syncPage_noAccount": "未配置帳戶，請先在「設定」中填寫並儲存。",
+  "syncPage_testConnection": "測試連接",
+  "syncPage_forgetAccount": "遺忘帳號",
+  "syncPage_forgetAccountConfirm": "確定要清除所有帳號資訊和設定嗎？此操作不可復原，將恢復到初始狀態。",
+  "syncPage_forgetAccountDone": "已清除所有帳號資訊",
+  "syncPage_forgetAccountFailed": "清除失敗：{error}",
+  "@syncPage_forgetAccountFailed": {"placeholders": {"error": {"type": "String"}}},
 
   "pdf_currentList": "當前任務清單",
   "pdf_generatedAt": "生成時間：{time}",

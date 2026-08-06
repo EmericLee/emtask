@@ -1253,6 +1253,9 @@ class _TagFilterMenu extends StatelessWidget {
 }
 
 /// 同步按钮：未同步数据时高亮，并显示角标。
+///
+/// 同步中显示横向三点跳转动画（每个点依次上下弹跳），
+/// 并用 RepaintBoundary 隔离动画重绘，避免在 UOS 等平台触发窗口闪烁。
 class _SyncButton extends StatefulWidget {
   const _SyncButton({
     required this.running,
@@ -1270,32 +1273,32 @@ class _SyncButton extends StatefulWidget {
 
 class _SyncButtonState extends State<_SyncButton>
     with SingleTickerProviderStateMixin {
-  late AnimationController _rotationController;
+  late final AnimationController _ctrl;
 
   @override
   void initState() {
     super.initState();
-    _rotationController = AnimationController(
-      duration: const Duration(seconds: 2),
+    _ctrl = AnimationController(
       vsync: this,
+      duration: const Duration(milliseconds: 1200),
     );
-    if (widget.running) _rotationController.repeat();
+    if (widget.running) _ctrl.repeat();
   }
 
   @override
-  void didUpdateWidget(_SyncButton oldWidget) {
+  void didUpdateWidget(covariant _SyncButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.running && !_rotationController.isAnimating) {
-      _rotationController.repeat();
-    } else if (!widget.running && _rotationController.isAnimating) {
-      _rotationController.stop();
-      _rotationController.reset();
+    if (widget.running && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    } else if (!widget.running && _ctrl.isAnimating) {
+      _ctrl.stop();
+      _ctrl.reset();
     }
   }
 
   @override
   void dispose() {
-    _rotationController.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 
@@ -1311,14 +1314,18 @@ class _SyncButtonState extends State<_SyncButton>
       alignment: Alignment.center,
       children: [
         IconButton(
-          tooltip: hasPending ? l10n.sync_withPending(widget.pendingCount) : l10n.sync_title,
+          tooltip: hasPending
+              ? l10n.sync_withPending(widget.pendingCount)
+              : l10n.sync_title,
           icon: SizedBox(
             width: 24,
             height: 24,
             child: widget.running
-                ? RotationTransition(
-                    turns: _rotationController,
-                    child: Icon(Icons.sync, color: color, size: 24),
+                ? RepaintBoundary(
+                    child: _BouncingDots(
+                      controller: _ctrl,
+                      color: color,
+                    ),
                   )
                 : Icon(Icons.sync, color: color, size: 24),
           ),
@@ -1349,6 +1356,54 @@ class _SyncButtonState extends State<_SyncButton>
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 横向三点跳转动画：三个小圆点依次上下弹跳。
+///
+/// 整体尺寸 18×18，每点 4px，相邻点相位差 120ms。
+class _BouncingDots extends AnimatedWidget {
+  const _BouncingDots({
+    required AnimationController controller,
+    required this.color,
+  }) : super(listenable: controller);
+
+  final Color color;
+
+  /// 每个点的相位（0~1），决定弹跳时机。
+  static const List<double> _offsets = [0.0, 0.2, 0.4];
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = listenable as Animation<double>;
+    return Center(
+      child: SizedBox(
+        width: 18,
+        height: 18,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: List.generate(3, (i) {
+            // 相位 + 取模实现循环
+            final t = ((animation.value + _offsets[i]) % 1.0);
+            // 0~0.5 上升；0.5~1.0 下降。使用 sin 曲线更柔和。
+            final progress = (t < 0.5) ? t * 2 : (1 - t) * 2;
+            final translateY = -progress * 5.0; // 最大上移 5px
+            return Transform.translate(
+              offset: Offset(0, translateY),
+              child: Container(
+                width: 4,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
     );
   }
 }

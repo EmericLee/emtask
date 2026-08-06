@@ -1,7 +1,7 @@
 name: em_task
 description: "EM Task - 跨平台任务管理器，支持 CalDAV / Nextcloud Tasks 同步。"
 publish_to: 'none'
-version: 0.0.26+26
+version: 0.0.27+27
 
 environment:
   # sdk: ^3.11.0
@@ -54,6 +54,9 @@ dependencies:
 
   # 文件保存对话框（直接导出 PDF）
   file_picker: ^8.1.0
+
+  # 应用版本信息（About 页显示版本号）
+  package_info_plus: ^8.0.0
 
 dev_dependencies:
   flutter_test:

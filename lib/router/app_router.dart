@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/utils/platform_info.dart';
+import '../data/providers.dart';
 import '../features/calendars/calendars_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/sync/sync_page.dart';
@@ -56,21 +57,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 });
 
 /// 主框架：侧边导航栏 + 内容区。
-class _AppScaffold extends StatefulWidget {
+class _AppScaffold extends ConsumerStatefulWidget {
   const _AppScaffold({required this.location, required this.child});
 
   final String location;
   final Widget child;
 
   @override
-  State<_AppScaffold> createState() => _AppScaffoldState();
+  ConsumerState<_AppScaffold> createState() => _AppScaffoldState();
 }
 
-class _AppScaffoldState extends State<_AppScaffold>
+class _AppScaffoldState extends ConsumerState<_AppScaffold>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<Offset> _slide;
   String? _lastTopRoute;
+
+  /// 启动时的账号检查是否已完成（全局静态，确保仅执行一次）。
+  static bool _initialAccountCheckDone = false;
 
   @override
   void initState() {
@@ -85,6 +89,23 @@ class _AppScaffoldState extends State<_AppScaffold>
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _controller.value = 1.0; // 首次显示无需动画
     _lastTopRoute = _topRoute(widget.location);
+
+    // 启动时检查是否已配置账号，未配置则自动跳转到同步页
+    if (!_initialAccountCheckDone) {
+      _initialAccountCheckDone = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _checkAccountAndRedirect();
+      });
+    }
+  }
+
+  /// 检查账号配置状态，未配置则跳转到同步页。
+  Future<void> _checkAccountAndRedirect() async {
+    final storage = await ref.read(accountStorageProvider.future);
+    final account = await storage.load();
+    if (account == null && mounted) {
+      context.go('/sync');
+    }
   }
 
   @override

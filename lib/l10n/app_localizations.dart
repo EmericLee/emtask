@@ -315,6 +315,12 @@ abstract class AppLocalizations {
   /// **'EM Task · 平台：{platform}'**
   String settings_aboutPlatform(String platform);
 
+  /// No description provided for @settings_version.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本：{version}'**
+  String settings_version(String version);
+
   /// No description provided for @common_all.
   ///
   /// In zh, this message translates to:
@@ -1352,6 +1358,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未配置账户，请先在「设置」中填写并保存。'**
   String get syncPage_noAccount;
+
+  /// No description provided for @syncPage_testConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get syncPage_testConnection;
+
+  /// No description provided for @syncPage_forgetAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'遗忘账号'**
+  String get syncPage_forgetAccount;
+
+  /// No description provided for @syncPage_forgetAccountConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要清除所有账号信息和配置吗？此操作不可恢复，将恢复到初始状态。'**
+  String get syncPage_forgetAccountConfirm;
+
+  /// No description provided for @syncPage_forgetAccountDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清除所有账号信息'**
+  String get syncPage_forgetAccountDone;
+
+  /// No description provided for @syncPage_forgetAccountFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除失败：{error}'**
+  String syncPage_forgetAccountFailed(String error);
 
   /// No description provided for @pdf_currentList.
   ///

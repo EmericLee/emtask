@@ -51,6 +51,14 @@
       }
     }
   },
+  "settings_version": "Version: {version}",
+  "@settings_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
 
   "common_all": "All",
   "common_delete": "Delete",
@@ -260,6 +268,12 @@
   "syncPage_clearLog": "Clear Logs",
   "syncPage_noLogs": "No logs",
   "syncPage_noAccount": "No account configured. Please configure one in Settings first.",
+  "syncPage_testConnection": "Test Connection",
+  "syncPage_forgetAccount": "Forget Account",
+  "syncPage_forgetAccountConfirm": "Are you sure you want to clear all account info and configuration? This action cannot be undone and will restore the initial state.",
+  "syncPage_forgetAccountDone": "All account info has been cleared",
+  "syncPage_forgetAccountFailed": "Failed to clear: {error}",
+  "@syncPage_forgetAccountFailed": {"placeholders": {"error": {"type": "String"}}},
 
   "pdf_currentList": "Current Task List",
   "pdf_generatedAt": "Generated: {time}",

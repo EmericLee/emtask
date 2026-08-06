@@ -122,6 +122,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String settings_version(String version) {
+    return 'Version: $version';
+  }
+
+  @override
   String get common_all => 'All';
 
   @override
@@ -702,6 +707,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncPage_noAccount =>
       'No account configured. Please configure one in Settings first.';
+
+  @override
+  String get syncPage_testConnection => 'Test Connection';
+
+  @override
+  String get syncPage_forgetAccount => 'Forget Account';
+
+  @override
+  String get syncPage_forgetAccountConfirm =>
+      'Are you sure you want to clear all account info and configuration? This action cannot be undone and will restore the initial state.';
+
+  @override
+  String get syncPage_forgetAccountDone => 'All account info has been cleared';
+
+  @override
+  String syncPage_forgetAccountFailed(String error) {
+    return 'Failed to clear: $error';
+  }
 
   @override
   String get pdf_currentList => 'Current Task List';

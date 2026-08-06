@@ -392,6 +392,17 @@ class AppDatabase extends _$AppDatabase {
       deleted: Value(t.deleted),
     );
   }
+
+  // ---------------- Maintenance ----------------
+
+  /// 清除所有本地数据（日历 + 任务），用于"遗忘账号"功能。
+  Future<void> clearAll() async {
+    await batch((b) {
+      b.deleteAll(tasks);
+      b.deleteAll(calendars);
+    });
+    AppLogger.instance.i('DB', '已清除所有本地数据（日历 + 任务）');
+  }
 }
 
 /// 打开 / 创建数据库文件。

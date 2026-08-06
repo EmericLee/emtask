@@ -9,6 +9,7 @@ import '../../data/datasources/caldav/connection_test_result.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../diagnostics/diagnostics_providers.dart';
+import '../tasks/task_providers.dart';
 import 'sync_providers.dart';
 
 class SyncPage extends ConsumerStatefulWidget {
@@ -26,6 +27,14 @@ class _SyncPageState extends ConsumerState<SyncPage> {
   bool _trustCert = false;
   bool _saving = false;
   bool _hasAccount = false;
+  /// 存储中是否存在已保存的账号（用于"遗忘账号"按钮显示）。
+  /// 与 [_hasAccount] 不同：编辑表单时 _hasAccount 为 false，但此标记仍为 true。
+  bool _hasStoredAccount = false;
+
+  /// 页面滚动控制器，用于点击"测试连接"时自动滚动到结果区块。
+  final _scrollController = ScrollController();
+  /// 连接测试区块的 key，用于定位滚动目标。
+  final _testSectionKey = GlobalKey();
 
   @override
   void initState() {
@@ -44,6 +53,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
         _nameCtrl.text = acc.displayName ?? '';
         _trustCert = acc.trustSelfSignedCert;
         _hasAccount = true;
+        _hasStoredAccount = true;
       });
     }
   }
@@ -65,7 +75,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       ref.invalidate(currentAccountProvider);
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        setState(() => _hasAccount = true);
+        setState(() {
+          _hasAccount = true;
+          _hasStoredAccount = true;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.syncPage_accountSaved)),
         );
@@ -82,12 +95,115 @@ class _SyncPageState extends ConsumerState<SyncPage> {
     }
   }
 
+  /// 使用当前表单数据测试连接（无需先保存）。
+  Future<void> _testConnectionFromForm() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_urlCtrl.text.trim().isEmpty || _userCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.syncPage_noAccount)),
+      );
+      return;
+    }
+    final account = CalDavAccount(
+      baseUrl: _urlCtrl.text.trim().replaceAll(RegExp(r'/+$'), ''),
+      username: _userCtrl.text.trim(),
+      password: _passCtrl.text.trim(),
+      displayName: _nameCtrl.text.trim().isEmpty
+          ? null
+          : _nameCtrl.text.trim(),
+      trustSelfSignedCert: _trustCert,
+    );
+    ref.read(connectionTestProvider.notifier).runWithAccount(account);
+
+    // 滚动到连接测试区块，让用户立即看到测试输出。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToTestSection();
+    });
+  }
+
+  /// 滚动到连接测试区块。
+  void _scrollToTestSection() {
+    final ctx = _testSectionKey.currentContext;
+    if (ctx == null || !_scrollController.hasClients) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      alignment: 0.0, // 顶部对齐
+    );
+  }
+
+  /// 遗忘账号：清除所有账号信息和本地数据，恢复初始状态。
+  Future<void> _forgetAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.syncPage_forgetAccount),
+        content: Text(l10n.syncPage_forgetAccountConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.common_cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            child: Text(l10n.common_delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      // 1. 清除账号配置
+      final storage = await ref.read(accountStorageProvider.future);
+      await storage.clear();
+
+      // 2. 清除本地数据库（日历 + 任务）
+      final db = ref.read(appDatabaseProvider);
+      await db.clearAll();
+
+      // 3. 失效所有相关 provider，触发重新加载
+      ref.invalidate(currentAccountProvider);
+      ref.invalidate(caldavClientProvider);
+      ref.invalidate(calendarListProvider);
+      ref.invalidate(taskListProvider);
+
+      // 4. 重置表单和状态
+      if (mounted) {
+        setState(() {
+          _urlCtrl.clear();
+          _userCtrl.clear();
+          _passCtrl.clear();
+          _nameCtrl.clear();
+          _trustCert = false;
+          _hasAccount = false;
+          _hasStoredAccount = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.syncPage_forgetAccountDone)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.syncPage_forgetAccountFailed(e.toString()))),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _urlCtrl.dispose();
     _userCtrl.dispose();
     _passCtrl.dispose();
     _nameCtrl.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -114,6 +230,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
         ],
       ),
       body: ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.all(16),
         children: [
           _SectionTitle(title: l10n.syncPage_caldavAccount),
@@ -220,7 +337,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             ],
           ),
           const SizedBox(height: 24),
-          _SectionTitle(title: l10n.syncPage_connectionTest),
+          _SectionTitle(
+            key: _testSectionKey,
+            title: l10n.syncPage_connectionTest,
+          ),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -245,7 +365,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                   ),
                   const SizedBox(height: 8),
                   if (testState.result != null)
-                    _ResultView(result: testState.result!)
+                    _ResultView(
+                      result: testState.result!,
+                      running: testState.running,
+                    )
                   else if (testState.error != null)
                     Text(
                         testState.error == 'no_account'
@@ -334,6 +457,11 @@ class _SyncPageState extends ConsumerState<SyncPage> {
               tooltip: AppLocalizations.of(context)!.syncPage_editAccount,
               onPressed: () => setState(() => _hasAccount = false),
             ),
+            IconButton(
+              icon: const Icon(Icons.delete_forever),
+              tooltip: AppLocalizations.of(context)!.syncPage_forgetAccount,
+              onPressed: _forgetAccount,
+            ),
           ],
         ),
       ),
@@ -395,25 +523,54 @@ class _SyncPageState extends ConsumerState<SyncPage> {
               onChanged: (v) => setState(() => _trustCert = v),
             ),
             const SizedBox(height: 4),
-            Row(
+            // 按钮区：遗忘账号（如有已保存账号） | 测试连接 + 保存
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (_hasAccount)
-                  TextButton.icon(
-                    onPressed: () => setState(() => _hasAccount = true),
-                    icon: const Icon(Icons.close, size: 18),
-                    label: Text(l10n.common_cancel),
-                  ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: _saving ? null : _saveAccount,
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save),
-                  label: Text(l10n.syncPage_save),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_hasStoredAccount) ...[
+                      TextButton.icon(
+                        onPressed: _saving ? null : _forgetAccount,
+                        icon: const Icon(Icons.delete_forever, size: 18),
+                        label: Text(l10n.syncPage_forgetAccount),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_hasStoredAccount)
+                      TextButton.icon(
+                        onPressed: () => setState(() => _hasAccount = true),
+                        icon: const Icon(Icons.close, size: 18),
+                        label: Text(l10n.common_cancel),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: _saving ? null : _testConnectionFromForm,
+                      icon: const Icon(Icons.network_check, size: 18),
+                      label: Text(l10n.syncPage_testConnection),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: _saving ? null : _saveAccount,
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save),
+                      label: Text(l10n.syncPage_save),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -425,7 +582,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title});
+  const _SectionTitle({super.key, required this.title});
   final String title;
 
   @override
@@ -459,12 +616,21 @@ class _StatRow extends StatelessWidget {
 }
 
 class _ResultView extends StatelessWidget {
-  const _ResultView({required this.result});
+  const _ResultView({required this.result, this.running = false});
   final ConnectionTestResult result;
+  /// 是否仍在测试中（running=true 时 pending 步骤显示 spinner）。
+  final bool running;
+
+  /// 是否有步骤仍在执行中。
+  bool get _hasPending =>
+      result.step1Status == StepStatus.pending ||
+      result.step2Status == StepStatus.pending ||
+      result.step3Status == StepStatus.pending;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final showSummary = !running || !_hasPending;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -484,27 +650,28 @@ class _ResultView extends StatelessWidget {
           result.step3Status,
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Icon(
-              result.success ? Icons.check_circle : Icons.cancel,
-              color: result.success ? Colors.green : Colors.red,
-              size: 18,
-            ),
-            const SizedBox(width: 6),
-            Text(result.success ? l10n.syncPage_testPassed : l10n.syncPage_testFailed,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: result.success ? Colors.green : Colors.red,
-                )),
-            if (result.elapsedMs > 0)
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Text('${result.elapsedMs}ms',
-                    style: const TextStyle(color: Colors.grey)),
+        if (showSummary)
+          Row(
+            children: [
+              Icon(
+                result.success ? Icons.check_circle : Icons.cancel,
+                color: result.success ? Colors.green : Colors.red,
+                size: 18,
               ),
-          ],
-        ),
+              const SizedBox(width: 6),
+              Text(result.success ? l10n.syncPage_testPassed : l10n.syncPage_testFailed,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: result.success ? Colors.green : Colors.red,
+                  )),
+              if (result.elapsedMs > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text('${result.elapsedMs}ms',
+                      style: const TextStyle(color: Colors.grey)),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -556,6 +723,7 @@ class _ResultView extends StatelessWidget {
   }
 
   Widget _step(String title, String? content, StepStatus status) {
+    final showSpinner = running && status == StepStatus.pending;
     final iconData = switch (status) {
       StepStatus.ok => Icons.check,
       StepStatus.fail => Icons.close,
@@ -573,7 +741,15 @@ class _ResultView extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(iconData, size: 16, color: iconColor),
+          // pending 且测试中：显示 spinner；否则显示状态图标
+          if (showSpinner)
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            Icon(iconData, size: 16, color: iconColor),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
